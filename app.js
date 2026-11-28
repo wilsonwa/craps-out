@@ -1345,7 +1345,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v8 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v9 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1473,7 +1473,12 @@
     var landscape = landscapeMQ ? landscapeMQ.matches : window.innerWidth > window.innerHeight;
     // iOS reports screen.width/height in portrait terms and does not swap them on rotation
     var h = landscape ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-    if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+    // The pin only ever makes up for a missing status-bar inset. On a folding
+    // iPhone the reported screen can be the other display, so if the screen
+    // height is not just slightly taller than the window, trust the window.
+    var win = window.innerHeight || 0;
+    if (h > 0 && (!win || (h >= win && h - win <= 120))) document.documentElement.style.setProperty('--app-h', h + 'px');
+    else document.documentElement.style.removeProperty('--app-h');
   }
   // After an overlay closes: undo any scroll WebKit left behind and re-pin.
   function healViewport() {

@@ -1495,6 +1495,171 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
   .tchip.c10000 { grid-column: span 2; width: calc(var(--cs) * 1.75); height: calc(var(--cs) * 0.95); }
   .tray-drop { padding: 6px; text-align: center; font-size: 11px; line-height: 1.25; }
 }
+/* Foldable, closed (iPhone Duo outer screen, about 466 x 678): wider than a
+   phone but much shorter. The stacked portrait table does not fit, so the dice
+   share a row with the meters and the props stand beside the felt, as they do
+   in landscape. The recent-roll strip is dropped here (it is in the menu). */
+@media (orientation: portrait) and (min-width: 440px) and (max-height: 720px) {
+  .app {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "bubble meters"
+      "felt felt"
+      "tray tray"
+      "controls controls";
+  }
+  .bubble { grid-template-columns: auto auto; padding: 4px 8px; gap: 6px; }
+  .strip { display: none; }
+  .readout { min-width: 78px; }
+  .meters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.75fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "credit credit menu" "bet win point";
+  }
+  .m-credit { grid-area: credit; } .m-bet { grid-area: bet; } .m-win { grid-area: win; } .m-point { grid-area: point; }
+  .meters .menu-btn { grid-area: menu; min-height: 0; }
+  .felt {
+    grid-template-columns: minmax(0, 1fr) minmax(118px, 0.3fr);
+    grid-template-rows:
+      minmax(38px, 1.05fr)
+      minmax(100px, 6fr)
+      minmax(36px, 1fr)
+      minmax(38px, 1.05fr)
+      minmax(30px, 0.8fr)
+      minmax(34px, 0.95fr);
+    grid-template-areas:
+      "bonus props"
+      "nums props"
+      "come props"
+      "field props"
+      "dp props"
+      "pass props";
+  }
+  .box { --num: 24px; --lane-chip: 24px; grid-template-rows: minmax(28px, 0.34fr) minmax(0, 1fr) minmax(28px, 0.34fr); }
+  .box.lane1 { --num: 22px; }
+  .box.lane2 { --num: 19px; }
+  .props {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    grid-template-areas:
+      "a7 a7"
+      "h6 h10"
+      "h8 h4"
+      "y2 y12"
+      "y3 y11"
+      "hn hn"
+      "ac ac";
+  }
+  .lbl.big { font-size: 17px; }
+  .come .lbl.big { font-size: 19px; }
+  .pass .lbl.big { font-size: 17px; letter-spacing: 0.08em; }
+  .field { padding-left: 4px; }
+  .field-top { gap: 6px; }
+  .field .lbl.big { font-size: 15px; letter-spacing: 0.08em; }
+  .fnums { gap: 3px; }
+  .fnums b { font-size: 14px; }
+  .fnums b.ring { width: 20px; height: 20px; font-size: 11.5px; }
+  .dc-bar { padding-right: 30px; padding-left: 2px; }
+  .dc-bar .lbl { font-size: 8.5px; letter-spacing: 0.04em; }
+  .bonus-spot { padding: 0 4px; column-gap: 3px; row-gap: 1px; }
+  .bonus-spot.has-bet { padding-right: 25px; }
+  .bonus-spot .lbl { font-size: 10px; letter-spacing: 0.03em; }
+  .bonus-spot .pay { font-size: 8.5px; letter-spacing: 0; }
+  .bonus-spot .chip { --cs: 22px; }
+  .bonus-spot .cs { right: 2px; }
+  .pips { gap: 1px; }
+  .pips b { width: 13px; height: 13px; font-size: 7.5px; }
+}
+
+/* Foldable, open (iPhone Duo inner screen, about 669 x 951 either way up) and
+   other tablet-sized windows: the same table, with type, chips and dice scaled
+   up so nothing is phone-sized on a big screen. */
+@media (min-width: 600px) and (min-height: 600px) {
+  :root { --chip: 31px; --box-chip: 26px; --die: 56px; }
+  .m-lbl { font-size: 10.5px; }
+  .m-val { font-size: 19px; }
+  .m-credit .m-val { font-size: 20px; }
+  .total { font-size: 34px; }
+  .caption { font-size: 11.5px; }
+  .rchip { width: 28px; height: 28px; font-size: 14px; }
+  .lbl { font-size: 13px; }
+  .lbl.big { font-size: 23px; }
+  .pay, .sub { font-size: 11px; }
+  .bonus-spot .lbl { font-size: 13px; }
+  .pips b { width: 18px; height: 18px; font-size: 10px; }
+  .all-count { font-size: 11px; }
+  .box { --num: 36px; --lane-chip: 30px; }
+  .box.lane1 { --num: 32px; }
+  .box.lane2 { --num: 28px; }
+  .box.lane2 .buy .lrow .chip { --cs: 24px; }
+  .box .lay .lbl, .box .place .lbl { font-size: 11.5px; }
+  .box .lay .pay, .box .place .pay { font-size: 12px; }
+  .box .buy .pay { font-size: 10.5px; }
+  .puck { width: 28px; height: 28px; font-size: 10px; }
+  .box .puck { width: 24px; height: 24px; font-size: 9px; }
+  .dc-bar .lbl { font-size: 11.5px; }
+  .come .lbl.big { font-size: 27px; }
+  .field .lbl.big { font-size: 22px; }
+  .fnums b { font-size: 19px; }
+  .fnums b.ring { width: 27px; height: 27px; font-size: 15.5px; }
+  .dp-bar .lbl { font-size: 12.5px; }
+  .big-num { font-size: 26px; }
+  .big6 .pay, .big8 .pay { font-size: 9.5px; max-width: 36px; }
+  .big6 .chip, .big8 .chip { --cs: 26px; }
+  .pass .lbl.big { font-size: 24px; }
+  .put .lbl { font-size: 12px; }
+  .pass-odds .lbl { font-size: 12.5px; }
+  .pass-odds .pay { font-size: 10px; }
+  .prop .lbl { font-size: 11.5px; }
+  .prop .pay { font-size: 11px; }
+  .prop.p-a7 .lbl { font-size: 14px; }
+  .prop.p-hn .lbl { font-size: 13px; }
+  .prop.p-hn .pay { font-size: 10px; }
+  .prop.has-bet .lbl { font-size: 11px; }
+  .prop .chip { --cs: 25px; }
+  .mdie { width: 16px; height: 16px; padding: 2px; }
+  .mdie i { width: 3.2px; height: 3.2px; }
+  .bar12 .mdie { width: 13px; height: 13px; padding: 1.5px; }
+  .bar12 .mdie i { width: 2.6px; height: 2.6px; }
+  .ctl { font-size: 13px; }
+  .bets-toggle { font-size: 11.5px; }
+  .roll { font-size: 28px; }
+}
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) {
+  :root { --tray-chip: 54px; }
+  .app { max-width: 720px; }
+  .controls { min-height: 62px; }
+  /* the larger prop labels need a taller bottom block */
+  .felt {
+    grid-template-rows:
+      minmax(40px, 0.75fr)
+      minmax(120px, 4fr)
+      minmax(44px, 1fr)
+      minmax(46px, 1.05fr)
+      minmax(38px, 0.8fr)
+      minmax(40px, 0.95fr)
+      minmax(108px, 2.2fr);
+  }
+  .props { grid-template-rows: repeat(2, minmax(48px, 1fr)); }
+}
+/* ...and when that open screen is on the short side, give the height back to
+   the number boxes: smaller dice, tray and digits */
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) and (max-height: 920px) {
+  :root { --die: 44px; --tray-chip: 46px; }
+  .controls { min-height: 52px; }
+  .total { font-size: 28px; }
+  .box { --num: 30px; --lane-chip: 26px; }
+  .box.lane1 { --num: 26px; }
+  .box.lane2 { --num: 22px; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 600px) {
+  :root { --tray-chip: 44px; --die: 68px; }
+  .controls { grid-template-rows: 44px 58px; }
+  .ctl { font-size: 11px; }
+  .bets-toggle { font-size: 10px; }
+}
+
 /* Large desktop windows */
 @media (min-width: 1100px) and (min-height: 700px) and (orientation: landscape) {
   :root { --chip: 30px; --box-chip: 26px; --die: 54px; --tray-chip: 46px; }

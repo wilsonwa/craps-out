@@ -1,4 +1,4 @@
-const CACHE = 'craps-v8-bubble';
+const CACHE = 'craps-v9-bubble';
 const ASSETS = [
   '.',
   'index.html',
