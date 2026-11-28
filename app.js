@@ -134,7 +134,10 @@
     if (p != null && POINTED[t]) n += ' ' + p;
     return n;
   }
-  function bets() { return game.getBets(); }
+  // getBets() deep-copies every wager. A render asks for the bets ~70 times,
+  // so render() takes one snapshot and every helper reads from it.
+  var betSnap = null;
+  function bets() { return betSnap || game.getBets(); }
   function sumOf(t, p) {
     var arr = bets()[t] || [];
     var c = 0;
@@ -311,19 +314,52 @@
   // ===================================================================
   var lastPoint = null;
 
+  // The table's spots never change after boot: look them up once.
+  function cacheTable() {
+    dom.spots = [];
+    document.querySelectorAll('#felt .spot[data-spot]').forEach(function (s) {
+      dom.spots.push({ el: s, spot: s.dataset.spot, cs: s.querySelector(':scope > .cs, :scope > .lrow > .cs'), dim: null, has: null });
+    });
+    dom.boxes = {};
+    POINTS.forEach(function (n) {
+      var box = document.querySelector('.box[data-n="' + n + '"]');
+      dom.boxes[n] = {
+        box: box, buy: box.querySelector('.buy'), slot: box.querySelector('.puck-slot'),
+        ct: box.querySelector('.come-t'), dt: box.querySelector('.dc-t'), sig: '', lanes: 0,
+      };
+    });
+    dom.dpo = document.querySelector('[data-sub="dont-pass-odds"]');
+    dom.dpoAmt = 0;
+    dom.pips = [];
+    document.querySelectorAll('[data-pips] b').forEach(function (p) { dom.pips.push({ el: p, n: parseInt(p.dataset.n, 10), hit: false }); });
+    dom.tchips = [];
+    document.querySelectorAll('.tchip').forEach(function (t) { dom.tchips.push({ el: t, v: parseInt(t.dataset.v, 10) }); });
+    dom.puckHome = $('puck-home');
+    dom.menu = $('menu');
+    dom.allCount = $('all-count');
+    dom.btnBets = $('btn-bets');
+    dom.betsState = $('bets-state');
+  }
+
+  function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+
   function render() {
-    var b = bets();
-    var phase = game.getPhase();
+    betSnap = game.getBets();
+    try { renderTable(betSnap); } finally { betSnap = null; }
+    if (!dom.menu.hidden) renderMenu();
+  }
+
+  function renderTable(b) {
     var point = game.getPoint();
 
     // meters
-    dom.credit.textContent = money(game.getBalance(), true);
-    dom.bet.textContent = money(game.getTotalAtRisk());
-    dom.point.textContent = point ? String(point) : 'OFF';
+    setText(dom.credit, money(game.getBalance(), true));
+    setText(dom.bet, money(game.getTotalAtRisk()));
+    setText(dom.point, point ? String(point) : 'OFF');
     dom.point.classList.toggle('on', !!point);
 
     // puck
-    var puckParent = point ? document.querySelector('.box[data-n="' + point + '"] .puck-slot') : $('puck-home');
+    var puckParent = point ? dom.boxes[point].slot : dom.puckHome;
     if (dom.puck.parentNode !== puckParent) {
       puckParent.appendChild(dom.puck);
       dom.puck.className = 'puck ' + (point ? 'on' : 'off');
@@ -332,16 +368,15 @@
         dom.puck.classList.remove('pop'); void dom.puck.offsetWidth; dom.puck.classList.add('pop');
       }
     }
+    if (point !== lastPoint || !dom.pointDrawn) {
+      POINTS.forEach(function (n) { dom.boxes[n].buy.classList.toggle('is-point', n === point); });
+      dom.pointDrawn = true;
+    }
     lastPoint = point;
-    document.querySelectorAll('.box .buy').forEach(function (bt) {
-      bt.classList.toggle('is-point', bt.parentNode.dataset.n === String(point));
-    });
 
-    // static spots
-    document.querySelectorAll('#felt .spot[data-spot]').forEach(function (s) {
-      var spot = s.dataset.spot;
-      var cs = s.querySelector(':scope > .cs, :scope > .lrow > .cs');
-      var amount, check;
+    // static spots: touch the DOM only where something changed
+    dom.spots.forEach(function (r) {
+      var spot = r.spot, amount, check;
       if (spot === 'horn') {
         amount = 0;
         check = game.canPlace('horn-2');
@@ -349,36 +384,55 @@
         amount = spotAmount(spot);
         check = game.canPlace(spot);
       }
-      s.classList.toggle('dim', !check.valid);
-      s.classList.toggle('has-bet', amount > 0);
-      if (cs) setChip(cs, amount, spot, amount > 0 && spot !== 'horn' && !game.isWorking(spot));
+      var dim = !check.valid, has = amount > 0;
+      if (dim !== r.dim) { r.el.classList.toggle('dim', dim); r.dim = dim; }
+      if (has !== r.has) { r.el.classList.toggle('has-bet', has); r.has = has; }
+      if (r.cs) setChip(r.cs, amount, spot, has && spot !== 'horn' && !game.isWorking(spot));
     });
 
     // don't pass odds rides in the don't pass bar
-    var dpo = document.querySelector('[data-sub="dont-pass-odds"]');
     var dpoAmt = sumOf('dont-pass-odds');
-    dpo.innerHTML = '';
-    if (dpoAmt > 0) dpo.appendChild(makeChip(dpoAmt, 'dont-pass-odds', false, true));
+    var dpoChip = dom.dpo.firstChild;
+    if (dpoAmt !== dom.dpoAmt || (dpoAmt > 0 && (!dpoChip || isLeaving(dpoChip)))) {
+      dom.dpo.textContent = '';
+      if (dpoAmt > 0) dom.dpo.appendChild(makeChip(dpoAmt, 'dont-pass-odds', false, true));
+      dom.dpoAmt = dpoAmt;
+    }
 
-    // traveled come / don't come with their odds
+    // traveled come / don't come with their odds: rebuilt only when they change
+    var comeOddsOff = !game.isWorking('come-odds');
     POINTS.forEach(function (n) {
-      var box = document.querySelector('.box[data-n="' + n + '"]');
-      var ct = box.querySelector('.come-t'), dt = box.querySelector('.dc-t');
-      ct.innerHTML = ''; dt.innerHTML = '';
+      var r = dom.boxes[n];
       var ca = sumOf('come', n), co = sumOf('come-odds', n), da = sumOf('dont-come', n), dco = sumOf('dont-come-odds', n);
-      if (ca > 0) ct.appendChild(makeChip(ca, 'come@' + n, false));
-      if (co > 0) ct.appendChild(makeChip(co, 'come-odds@' + n, !game.isWorking('come-odds'), true));
-      if (da > 0) dt.appendChild(makeChip(da, 'dont-come@' + n, false));
-      if (dco > 0) dt.appendChild(makeChip(dco, 'dont-come-odds@' + n, false, true));
+      var sig = ca + '|' + co + '|' + da + '|' + dco + '|' + (co > 0 && comeOddsOff ? 1 : 0);
+      if (sig === r.sig && !hasLeaving(r.ct) && !hasLeaving(r.dt)) return;
+      r.sig = sig;
+      r.ct.textContent = ''; r.dt.textContent = '';
+      if (ca > 0) r.ct.appendChild(makeChip(ca, 'come@' + n, false));
+      if (co > 0) r.ct.appendChild(makeChip(co, 'come-odds@' + n, comeOddsOff, true));
+      if (da > 0) r.dt.appendChild(makeChip(da, 'dont-come@' + n, false));
+      if (dco > 0) r.dt.appendChild(makeChip(dco, 'dont-come-odds@' + n, false, true));
       var lanes = (ca + co > 0 ? 1 : 0) + (da + dco > 0 ? 1 : 0);
-      box.classList.toggle('lane1', lanes === 1);
-      box.classList.toggle('lane2', lanes === 2);
+      if (lanes !== r.lanes) {
+        r.box.classList.toggle('lane1', lanes === 1);
+        r.box.classList.toggle('lane2', lanes === 2);
+        r.lanes = lanes;
+      }
     });
 
     renderBonus(b);
     renderButtons();
     fitMeters();
-    if (!$('menu').hidden) renderMenu();
+  }
+
+  // A chip that is animating away (lost / collected), or was dimmed by a drag,
+  // must be redrawn rather than reused.
+  function isLeaving(chip) {
+    return chip.classList.contains('leave') || chip.classList.contains('collect') || chip.style.opacity !== '';
+  }
+  function hasLeaving(wrap) {
+    for (var c = wrap.firstChild; c; c = c.nextSibling) if (isLeaving(c)) return true;
+    return false;
   }
 
   function makeChip(amount, spot, off, odds) {
@@ -393,29 +447,24 @@
 
   function setChip(cs, amount, spot, off) {
     var cur = cs.firstChild;
-    if (!amount) { if (cur) cs.innerHTML = ''; return; }
-    if (cur && cur.dataset.amt === String(amount) && cur.classList.contains('is-off') === !!off) return;
-    cs.innerHTML = '';
+    if (!amount) { if (cur) cs.textContent = ''; return; }
+    if (cur && cur.dataset.amt === String(amount) && cur.classList.contains('is-off') === !!off && !isLeaving(cur)) return;
+    cs.textContent = '';
     var odds = spot === 'pass-odds';
     cs.appendChild(makeChip(amount, null, off, odds));
   }
 
   function renderBonus(b) {
     var small = b.small && b.small[0], tall = b.tall && b.tall[0], all = b.all && b.all[0];
-    document.querySelectorAll('[data-pips] b').forEach(function (p) {
-      var n = parseInt(p.dataset.n, 10);
+    dom.pips.forEach(function (p) {
+      var n = p.n;
       var src = n < 7 ? small : tall;
-      var hit = (src && src.need.indexOf(n) === -1) || (all && all.need.indexOf(n) === -1);
-      p.classList.toggle('hit', !!hit);
+      var hit = !!((src && src.need.indexOf(n) === -1) || (all && all.need.indexOf(n) === -1));
+      if (hit !== p.hit) { p.el.classList.toggle('hit', hit); p.hit = hit; }
     });
-    var cnt = $('all-count');
-    if (all) {
-      cnt.textContent = (10 - all.need.length) + ' of 10';
-      cnt.classList.add('active');
-    } else {
-      cnt.textContent = '2–12';
-      cnt.classList.remove('active');
-    }
+    var cnt = dom.allCount;
+    setText(cnt, all ? (10 - all.need.length) + ' of 10' : '2–12');
+    cnt.classList.toggle('active', !!all);
   }
 
   function toggleState() {
@@ -431,17 +480,23 @@
 
   function renderButtons() {
     var st = toggleState();
-    var btn = $('btn-bets');
-    btn.classList.toggle('is-off', st === 'off');
-    btn.classList.toggle('is-mixed', st === 'mixed');
-    btn.setAttribute('aria-pressed', st === 'off' ? 'false' : st === 'mixed' ? 'mixed' : 'true');
-    $('bets-state').textContent = st === 'off' ? 'Bets Off' : st === 'mixed' ? 'Some Off' : 'Bets On';
+    var btn = dom.btnBets;
+    if (st !== dom.toggleSt) {
+      dom.toggleSt = st;
+      btn.classList.toggle('is-off', st === 'off');
+      btn.classList.toggle('is-mixed', st === 'mixed');
+      btn.setAttribute('aria-pressed', st === 'off' ? 'false' : st === 'mixed' ? 'mixed' : 'true');
+      dom.betsState.textContent = st === 'off' ? 'Bets Off' : st === 'mixed' ? 'Some Off' : 'Bets On';
+    }
     var bal = game.getBalance();
-    document.querySelectorAll('.tchip').forEach(function (t) {
-      var v = parseInt(t.dataset.v, 10);
-      t.classList.toggle('sel', v === ui.chip);
-      t.classList.toggle('poor', v > bal);
-      t.setAttribute('aria-pressed', v === ui.chip ? 'true' : 'false');
+    dom.tchips.forEach(function (r) {
+      var sel = r.v === ui.chip, poor = r.v > bal;
+      if (sel !== r.sel) {
+        r.sel = sel;
+        r.el.classList.toggle('sel', sel);
+        r.el.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      }
+      if (poor !== r.poor) { r.poor = poor; r.el.classList.toggle('poor', poor); }
     });
   }
 
@@ -460,22 +515,38 @@
     }, kind === 'warn' ? 2600 : 2200);
   }
 
-  function floatText(target, text, neg) {
-    if (!target) return;
-    var r = target.getBoundingClientRect();
-    var f = el('div', 'float' + (neg ? ' neg' : ''));
-    f.textContent = text;
-    f.style.left = (r.left + r.width / 2) + 'px';
-    f.style.top = (r.top + r.height / 2) + 'px';
-    dom.fx.appendChild(f);
-    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1300);
+  // Floating win/loss amounts. Every position is measured first and every
+  // node added afterwards, so a roll that settles many bets lays out once
+  // instead of once per bet.
+  function floatTexts(list) {
+    var made = [];
+    list.forEach(function (it) {
+      if (!it.target) return;
+      var r = it.target.getBoundingClientRect();
+      var f = el('div', 'float' + (it.neg ? ' neg' : ''));
+      f.textContent = it.text;
+      f.style.left = (r.left + r.width / 2) + 'px';
+      f.style.top = (r.top + r.height / 2) + 'px';
+      made.push(f);
+    });
+    if (!made.length) return;
+    var frag = document.createDocumentFragment();
+    made.forEach(function (f) { frag.appendChild(f); });
+    dom.fx.appendChild(frag);
+    setTimeout(function () { made.forEach(function (f) { if (f.parentNode) f.parentNode.removeChild(f); }); }, 1300);
   }
 
   // Big chips make six- and seven-figure meters possible; shrink the type
   // instead of letting the value clip at the edge of its box.
-  function fitMeters() {
+  // Measuring forces a layout, so a meter is only re-measured when its text
+  // has changed (or the viewport has: pass force).
+  var fitSeen = {};
+  function fitMeters(force) {
     [dom.credit, dom.bet, dom.win].forEach(function (m) {
       if (!m) return;
+      var txt = m.textContent;
+      if (!force && fitSeen[m.id] === txt) return;
+      fitSeen[m.id] = txt;
       m.style.fontSize = '';
       var room = m.clientWidth, need = m.scrollWidth;
       if (!room || need <= room) return;
@@ -484,10 +555,15 @@
     });
   }
 
-  function restart(node, cls) {
-    if (!node) return;
-    node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls);
-    setTimeout(function () { node.classList.remove(cls); }, 950);
+  function restart(node, cls) { restartAll([node], cls); }
+  // Restart a CSS animation on several nodes with a single forced reflow.
+  function restartAll(nodes, cls) {
+    nodes = nodes.filter(function (n, i) { return n && nodes.indexOf(n) === i; });
+    if (!nodes.length) return;
+    nodes.forEach(function (n) { n.classList.remove(cls); });
+    void nodes[0].offsetWidth;
+    nodes.forEach(function (n) { n.classList.add(cls); });
+    setTimeout(function () { nodes.forEach(function (n) { n.classList.remove(cls); }); }, 950);
   }
 
   // ===================================================================
@@ -516,9 +592,13 @@
       setTimeout(done, 180);
       return;
     }
-    restart($('dome'), 'shake');
-    restart($('die1'), 'hop');
-    restart($('die2'), 'hop');
+    var dome = $('dome'), dice = [$('die1'), $('die2')];
+    dome.classList.remove('shake');
+    dice.forEach(function (n) { n.classList.remove('hop'); });
+    void dome.offsetWidth; // one reflow restarts all three animations
+    dome.classList.add('shake');
+    dice.forEach(function (n) { n.classList.add('hop'); });
+    setTimeout(function () { dome.classList.remove('shake'); dice.forEach(function (n) { n.classList.remove('hop'); }); }, 950);
     var cubes = document.querySelectorAll('.cube');
     cubes.forEach(function (c) { c.classList.remove('settled'); });
     setDie(0, d1, true); setDie(1, d2, true);
@@ -610,31 +690,35 @@
     fitMeters();
 
     // flashes, floating amounts, departing chips
-    var winSpots = {};
+    // (all lookups and measurements first, then all DOM writes)
+    var winSpots = {}, winFlash = [], loseFlash = [], collect = [], leave = [], floats = [];
     res.resolved.wins.forEach(function (x) {
       var node = spotEl(x.betType, x.point);
-      var spot = node && node.classList.contains('chip') ? node.closest('.spot') : node;
-      restart(spot, 'flash-win');
+      winFlash.push(node && node.classList.contains('chip') ? node.closest('.spot') : node);
       var key = x.betType + '@' + (x.point || '');
       winSpots[key] = (winSpots[key] || 0) + x.profit;
-      if (!x.stays) { var ch = chipIn(node); if (ch) ch.classList.add('collect'); }
+      if (!x.stays) { var ch = chipIn(node); if (ch) collect.push(ch); }
     });
     Object.keys(winSpots).forEach(function (k) {
       var parts = k.split('@');
-      floatText(spotEl(parts[0], parts[1] ? parseInt(parts[1], 10) : null), '+' + money(winSpots[k]));
+      floats.push({ target: spotEl(parts[0], parts[1] ? parseInt(parts[1], 10) : null), text: '+' + money(winSpots[k]) });
     });
     var lossSpots = {};
     res.resolved.losses.forEach(function (x) {
       var node = spotEl(x.betType, x.point);
-      var spot = node && node.classList.contains('chip') ? node.closest('.spot') : node;
-      restart(spot, 'flash-lose');
-      var ch = chipIn(node); if (ch) ch.classList.add('leave');
+      loseFlash.push(node && node.classList.contains('chip') ? node.closest('.spot') : node);
+      var ch = chipIn(node); if (ch) leave.push(ch);
       lossSpots[x.betType + '@' + (x.point || '')] = node;
     });
     Object.keys(lossSpots).forEach(function (k) {
       var parts = k.split('@');
-      floatText(lossSpots[k], money(-sumLoss(res, parts[0], parts[1])), true);
+      floats.push({ target: lossSpots[k], text: money(-sumLoss(res, parts[0], parts[1])), neg: true });
     });
+    floatTexts(floats);
+    restartAll(winFlash, 'flash-win');
+    restartAll(loseFlash, 'flash-lose');
+    collect.forEach(function (ch) { ch.classList.add('collect'); });
+    leave.forEach(function (ch) { ch.classList.add('leave'); });
 
     if (res.net > 0) Sound.play('win');
     else if (res.resolved.losses.length) Sound.play('lose');
@@ -1261,7 +1345,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v7 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v8 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1413,6 +1497,7 @@
     buildBonusPips();
     buildDice();
     buildPuck();
+    cacheTable();
     applySafeOverride();
     pinShellHeight();
 
@@ -1474,7 +1559,7 @@
       // the viewport may still be settling during the event; recompute next frame too
       requestAnimationFrame(function () {
         applySafeOverride(); pinShellHeight();
-        requestAnimationFrame(function () { applySafeOverride(); pinShellHeight(); fitMeters(); });
+        requestAnimationFrame(function () { applySafeOverride(); pinShellHeight(); fitMeters(true); });
       });
       closePopover();
     }

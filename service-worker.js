@@ -1,4 +1,4 @@
-const CACHE = 'craps-v7-bubble';
+const CACHE = 'craps-v8-bubble';
 const ASSETS = [
   '.',
   'index.html',
@@ -25,26 +25,39 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Network-first: always try the network so updates show immediately,
-// fall back to the cache when offline. Refresh the cache on every hit.
+// Network-first, so updates show immediately, but never wait long for it:
+// if the network has not answered within NET_WAIT_MS (weak signal), show the
+// saved copy at once and let the download finish in the background, where it
+// refreshes the cache for the next launch. Offline falls back to the cache.
 // Only same-origin app files are cached; tests/ is never cached.
+const NET_WAIT_MS = 1200;
+
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf('/tests/') !== -1) return;
-  e.respondWith(
-    fetch(e.request)
-      .then(resp => {
-        if (resp && resp.ok && resp.type === 'basic') {
-          const copy = resp.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-        }
-        return resp;
-      })
-      .catch(() =>
-        caches.match(e.request, { ignoreSearch: true })
-          .then(r => r || caches.match('index.html'))
-      )
-  );
+
+  const cached = () =>
+    caches.match(e.request, { ignoreSearch: true })
+      .then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined));
+
+  const network = fetch(e.request).then(resp => {
+    if (resp && resp.ok && resp.type === 'basic') {
+      const copy = resp.clone();
+      e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}));
+    }
+    return resp;
+  });
+
+  e.respondWith(new Promise((resolve, reject) => {
+    let done = false;
+    const finish = r => { if (!done) { done = true; clearTimeout(timer); resolve(r); } };
+    // slow network: use the saved copy if there is one, otherwise keep waiting
+    const timer = setTimeout(() => cached().then(r => { if (r) finish(r); }), NET_WAIT_MS);
+    network.then(finish, () =>
+      cached().then(r => { if (r) finish(r); else if (!done) { done = true; reject(new TypeError('offline')); } })
+    );
+  }));
+  e.waitUntil(network.catch(() => {}));
 });
