@@ -167,16 +167,41 @@
       S.seat.classList.toggle('turn', turn);
       S.el.classList.toggle('open', betting && !anyBet && !anyHands);
 
-      // the betting circle: the bet waiting for the deal, or the money riding on this seat
-      var riding = 0;
-      if (!betting) hs.forEach(function (h) { riding += h.bet + (h.insuranceResult === null ? h.insurance : 0); });
+      // The betting circle shows the bet waiting for the deal, the money riding
+      // on this seat during the hand, and afterwards what the seat won or lost:
+      // the dealer's chips paid in beside the bet, or the bet taken away.
+      var riding = 0, staked = 0, net = 0;
+      hs.forEach(function (h) {
+        if (!betting) riding += h.bet + (h.insuranceResult === null ? h.insurance : 0);
+        staked += h.bet + h.insurance;
+        net += h.payout - h.bet + (h.insuranceResult === 'win' ? h.insurance * 2 : -h.insurance);
+      });
+      var settled = st.phase === 'done' && hs.length > 0 && st.bets[i] === 0;
       var amount = betting ? st.bets[i] : riding;
-      if (S.amount !== amount) {
-        S.amount = amount;
+      var sig = settled ? 'r' + staked + ':' + net : 'a' + amount;
+      if (S.sig !== sig) {
+        S.sig = sig;
         S.ring.textContent = '';
-        if (amount > 0) S.ring.appendChild(chipEl(amount));
-        else S.ring.textContent = 'Bet';
-        setText(S.amt, amount > 0 ? money(amount) : '');
+        S.amt.className = 'bj-amt';
+        if (settled) {
+          var kept = staked + Math.min(net, 0);           // what is left of the bet
+          if (kept > 0) S.ring.appendChild(chipEl(kept));
+          if (net > 0) {
+            var won = chipEl(net);
+            won.classList.add('won');
+            S.ring.appendChild(won);
+          } else if (net < 0) {
+            var lost = chipEl(-net);
+            lost.classList.add('lost');
+            S.ring.appendChild(lost);
+          }
+          setText(S.amt, net > 0 ? '+' + money(net) : net < 0 ? money(net) : 'Push');
+          S.amt.classList.add(net > 0 ? 'pos' : net < 0 ? 'neg' : 'zero');
+        } else {
+          if (amount > 0) S.ring.appendChild(chipEl(amount));
+          else S.ring.textContent = 'Bet';
+          setText(S.amt, amount > 0 ? money(amount) : '');
+        }
       }
       S.el.setAttribute('aria-label', 'Hand ' + (i + 1) + (amount > 0 ? ', ' + money(amount) + ' bet' : ', no bet'));
     });
@@ -202,15 +227,20 @@
     var meta = el('div', 'bj-meta');
     var tot = el('span', 'bj-tot' + (h.bust ? ' bust' : h.blackjack ? ' bjk' : ''), totalText(h));
     meta.appendChild(tot);
+    // once a hand is decided the bet gives way to what it won or lost
+    var net = h.payout - h.bet;
+    var netText = net > 0 ? '+' + money(net) : net < 0 ? money(net) : 'Push';
+    var netCls = net > 0 ? ' pos' : net < 0 ? ' neg' : '';
     // split hands all carry the seat's bet (the circle shows the total), so only a double is marked
-    if (!crowded) meta.appendChild(el('span', 'bj-wager', money(h.bet)));
-    else if (h.doubled) meta.appendChild(el('span', 'bj-wager', '×2'));
+    if (!crowded) meta.appendChild(el('span', 'bj-wager' + (h.result ? netCls : ''), h.result ? netText : money(h.bet)));
+    else if (h.doubled && !h.result) meta.appendChild(el('span', 'bj-wager', '×2'));
     if (last && !still()) { meta.classList.add('bj-late'); meta.style.setProperty('--d', last + 'ms'); }
     e.appendChild(meta);
 
     if (h.result) {
       var cls = h.result === 'even' ? 'win' : h.result;
-      var res = el('span', 'bj-res ' + cls, RESULT[h.result]);
+      // a split hand has no room for a second label, so its stamp carries the money
+      var res = el('span', 'bj-res ' + cls, crowded ? netText : RESULT[h.result]);
       // stamp it once; later redraws show it without the pop
       var key = h.cards[0].id;
       if (!ui.stamped[key] && !still()) {
@@ -725,7 +755,7 @@
         seat.appendChild(spot);
         seat.addEventListener('click', function () { onSeat(i); });
         wrap.appendChild(seat);
-        dom.seats.push({ el: spot, seat: seat, hands: hands, ring: ring, amt: amt, amount: 0 });
+        dom.seats.push({ el: spot, seat: seat, hands: hands, ring: ring, amt: amt, sig: 'a0' });
       })(i);
     }
 

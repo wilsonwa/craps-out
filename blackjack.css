@@ -174,6 +174,7 @@
 }
 .bj-spot.turn .bj-ring { border-color: var(--gold-hi); box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 10px rgba(255, 215, 100, 0.6); }
 .bj-ring {
+  position: relative;
   --chip: 30px;
   width: 50px;
   height: 50px;
@@ -193,6 +194,27 @@
   0%, 100% { box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(246, 226, 160, 0); }
   50% { box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 0 4px rgba(246, 226, 160, 0.28); }
 }
+/* after the hand: the dealer's chips paid in beside the bet, or the bet taken away */
+.bj-ring .chip.won {
+  position: absolute;
+  left: 56%;
+  top: -22%;
+  animation: bjPaid 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.bj-ring .chip.lost {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: calc(var(--chip) / -2) 0 0 calc(var(--chip) / -2);
+  opacity: 0;
+  animation: bjTaken 0.65s ease-in both;
+}
+.bj-ring .chip.c10000.lost { margin-left: calc(var(--chip) * -0.65); }
+@keyframes bjPaid { from { transform: translateY(-150px) scale(0.8); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes bjTaken { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-170px) scale(0.8); opacity: 0; } }
+.bj-amt.pos, .bj-wager.pos { color: var(--win); }
+.bj-amt.neg, .bj-wager.neg { color: #ff9c94; }
+.bj-amt.zero { color: var(--cream); }
 .bj-amt {
   min-height: 14px;
   font-size: 12px;
@@ -459,5 +481,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bj-card.in, .bj-card.flip, .bj-res, .bj-late, .bj-spot.open .bj-ring { animation: none !important; }
+  .bj-card.in, .bj-card.flip, .bj-res, .bj-late, .bj-spot.open .bj-ring, .bj-ring .chip.won, .bj-ring .chip.lost { animation: none !important; }
 }
