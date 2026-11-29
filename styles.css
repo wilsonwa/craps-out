@@ -60,6 +60,14 @@ html, body {
   text-size-adjust: 100%;
 }
 
+/* Installed iPhone app (html.ios-app, set in app.js): iOS draws a dark fade
+   under the status bar that reaches about 25pt below the safe area and dims
+   whatever is there. There is no switch for it, so in portrait the tables
+   start below it. --top-fade is added to the top padding of both shells. */
+@media (orientation: portrait) {
+  html.ios-app { --top-fade: 18px; }
+}
+
 /* When the shell is pinned taller than the layout viewport (installed iPhone
    app, see body below), the document itself has to be that tall as well:
    WebKit only draws as far down as the document reaches, and a fixed body
@@ -115,7 +123,7 @@ button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 1px; }
   height: var(--app-h, 100dvh);
   max-width: 640px;
   padding:
-    calc(var(--safe-top) + var(--pad))
+    calc(var(--safe-top) + var(--pad) + var(--top-fade, 0px))
     calc(var(--safe-right) + var(--pad))
     calc(var(--safe-bottom) + var(--pad))
     calc(var(--safe-left) + var(--pad));

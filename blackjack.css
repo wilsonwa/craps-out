@@ -15,7 +15,7 @@
   height: var(--app-h, 100dvh);
   max-width: 640px;
   padding:
-    calc(var(--safe-top) + var(--pad))
+    calc(var(--safe-top) + var(--pad) + var(--top-fade, 0px))
     calc(var(--safe-right) + var(--pad))
     calc(var(--safe-bottom) + var(--pad))
     calc(var(--safe-left) + var(--pad));

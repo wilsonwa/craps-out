@@ -1349,7 +1349,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v14 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v15 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1474,6 +1474,7 @@
   // to the physical screen height instead. Everywhere else --app-h stays unset
   // and the CSS falls back to today's values.
   var PIN_SHELL = navigator.standalone === true && /iPhone/.test(navigator.userAgent || '');
+  if (PIN_SHELL || (DEBUG && params.get('fade') === '1')) document.documentElement.classList.add('ios-app');
   function pinShellHeight() {
     if (!PIN_SHELL) return;
     var landscape = landscapeMQ ? landscapeMQ.matches : window.innerWidth > window.innerHeight;
