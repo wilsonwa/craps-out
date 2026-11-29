@@ -587,6 +587,7 @@
   // ===================================================================
   function openMenu() {
     renderMenu();
+    setText($('bj-diag'), shell.diag());
     $('bj-menu').hidden = false;
     $('bj-sheet-body').scrollTop = 0;
   }
