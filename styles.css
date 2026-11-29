@@ -60,6 +60,13 @@ html, body {
   text-size-adjust: 100%;
 }
 
+/* When the shell is pinned taller than the layout viewport (installed iPhone
+   app, see body below), the document itself has to be that tall as well:
+   WebKit only draws as far down as the document reaches, and a fixed body
+   does not make the document any taller, so without this the bottom strip of
+   the screen is laid out but never painted. */
+html { height: var(--app-h, 100%); }
+
 /* body is the ONE full-screen fixed layer; every overlay is absolute inside it
    (iOS samples full-edge fixed elements to tint the status bar).
    --app-h is set only in an installed iPhone app (app.js pinShellHeight);

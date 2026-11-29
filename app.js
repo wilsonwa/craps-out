@@ -1349,13 +1349,15 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v13 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v14 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
       ' · sy ' + Math.round(window.scrollY || 0) +
       ' · standalone ' + String(navigator.standalone) + '/' + (dm ? 'dm' : 'no-dm') +
-      ' · h ' + (appH || '-');
+      ' · h ' + (appH || '-') +
+      ' · doc ' + document.documentElement.clientHeight + '/' + document.documentElement.scrollHeight +
+      ' · body ' + Math.round(document.body.getBoundingClientRect().height);
   }
 
   function renderMenu() {

@@ -1,4 +1,4 @@
-const CACHE = 'craps-v13-blackjack';
+const CACHE = 'craps-v14-blackjack';
 const ASSETS = [
   '.',
   'index.html',
