@@ -1349,7 +1349,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v15 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v16 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +

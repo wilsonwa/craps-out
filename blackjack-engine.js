@@ -44,6 +44,12 @@
   /** How far into the cards the cut card sits: hand-held games are cut much shallower than a shoe. */
   function penetrationFor(decks) { return decks <= 1 ? 0.5 : decks === 2 ? 0.65 : 0.75; }
 
+  /** Hi-Lo card counting: 2-6 count +1, 7-9 count 0, tens and aces count -1. */
+  function hiLo(rank) {
+    var v = cardValue(rank);
+    return v >= 10 ? -1 : v <= 6 ? 1 : 0;
+  }
+
   function toCents(dollars) { return Math.round(dollars * 100); }
   function toDollars(cents) { return cents / 100; }
 
@@ -65,6 +71,7 @@
     this._shoe = [];
     this._cut = 0;
     this._stacked = 0; // cards put on top of the shoe by stack(); a shuffle must not throw them away
+    this._countBase = 0; // Hi-Lo count of the cards already cleared from the table since the shuffle
     this._newShoe();
     this._fresh();
   }
@@ -94,6 +101,7 @@
       }
     }
     var full = cards.length;
+    this._countBase = 0; // a shuffle starts the count again (cards still on the table are counted where they lie)
     if (midHand) {
       // the cards ran out during a hand (possible with one deck and many
       // splits): shuffle only what is not already on the table
@@ -159,6 +167,7 @@
   /** A finished round's cards stay up until the player starts the next one. */
   BlackjackGame.prototype._clearTable = function () {
     if (this._phase !== 'done') return;
+    this._countBase += this._tableCount();
     this._hands = [];
     this._dealer = { cards: [], hidden: false };
     this._active = -1;
@@ -225,6 +234,21 @@
       this._betLog.push({ seat: i, cents: this._lastBets[i] });
     }
     return { success: true, total: toDollars(total) };
+  };
+
+  /** Hi-Lo count of the cards face up on the table right now. */
+  BlackjackGame.prototype._tableCount = function () {
+    var n = 0, d = this._dealer;
+    this._hands.forEach(function (h) { h.cards.forEach(function (c) { n += hiLo(c.r); }); });
+    d.cards.forEach(function (c, i) { if (!(d.hidden && i === 1)) n += hiLo(c.r); });
+    return n;
+  };
+
+  /** Running count of every card seen since the shuffle, and the true count (per deck left). */
+  BlackjackGame.prototype.getCount = function () {
+    var running = this._countBase + this._tableCount();
+    var decksLeft = Math.max(this._shoe.length / 52, 0.25);
+    return { running: running, decksLeft: this._shoe.length / 52, trueCount: Math.round(running / decksLeft * 10) / 10 };
   };
 
   // ------------------------------------------------------------------
@@ -562,6 +586,7 @@
         hidden: d.hidden, total: ds.total, soft: ds.soft, bust: ds.bust,
         blackjack: !d.hidden && d.cards.length === 2 && ds.total === 21,
       },
+      count: this.getCount(),
       roundNet: toDollars(this._roundNet),
       rounds: this._rounds,
       shoe: this._shoe.length,
@@ -575,6 +600,120 @@
     this._fresh();
   };
 
+  // ==================================================================
+  // Basic strategy
+  // ==================================================================
+  // Total-dependent basic strategy for this table's rules (dealer stands on
+  // soft 17, double any two cards and after a split, late surrender), as
+  // published by the Wizard of Odds for one deck, two decks and 4-8 decks.
+  // Each row is the play against a dealer 2 3 4 5 6 7 8 9 10 A.
+  //   H hit   S stand   D double, else hit   d double, else stand
+  //   P split   R surrender, else hit   r surrender, else stand
+  var CHARTS = {
+    shoe: {
+      hard: {
+        5: 'HHHHHHHHHH', 6: 'HHHHHHHHHH', 7: 'HHHHHHHHHH', 8: 'HHHHHHHHHH',
+        9: 'HDDDDHHHHH', 10: 'DDDDDDDDHH', 11: 'DDDDDDDDDH', 12: 'HHSSSHHHHH',
+        13: 'SSSSSHHHHH', 14: 'SSSSSHHHHH', 15: 'SSSSSHHHRH', 16: 'SSSSSHHRRR', 17: 'SSSSSSSSSS',
+      },
+      soft: {
+        13: 'HHHDDHHHHH', 14: 'HHHDDHHHHH', 15: 'HHDDDHHHHH', 16: 'HHDDDHHHHH',
+        17: 'HDDDDHHHHH', 18: 'SddddSSHHH', 19: 'SSSSSSSSSS', 20: 'SSSSSSSSSS',
+      },
+      pair: {
+        2: 'PPPPPPHHHH', 3: 'PPPPPPHHHH', 4: 'HHHPPHHHHH', 6: 'PPPPPHHHHH',
+        7: 'PPPPPPHHHH', 8: 'PPPPPPPPPP', 9: 'PPPPPSPPSS', A: 'PPPPPPPPPP',
+      },
+    },
+    two: {
+      hard: {
+        5: 'HHHHHHHHHH', 6: 'HHHHHHHHHH', 7: 'HHHHHHHHHH', 8: 'HHHHHHHHHH',
+        9: 'DDDDDHHHHH', 10: 'DDDDDDDDHH', 11: 'DDDDDDDDDD', 12: 'HHSSSHHHHH',
+        13: 'SSSSSHHHHH', 14: 'SSSSSHHHHH', 15: 'SSSSSHHHRH', 16: 'SSSSSHHHRR', 17: 'SSSSSSSSSS',
+      },
+      soft: {
+        13: 'HHHDDHHHHH', 14: 'HHHDDHHHHH', 15: 'HHDDDHHHHH', 16: 'HHDDDHHHHH',
+        17: 'HDDDDHHHHH', 18: 'SddddSSHHH', 19: 'SSSSSSSSSS', 20: 'SSSSSSSSSS',
+      },
+      pair: {
+        2: 'PPPPPPHHHH', 3: 'PPPPPPHHHH', 4: 'HHHPPHHHHH', 6: 'PPPPPPHHHH',
+        7: 'PPPPPPPHHH', 8: 'PPPPPPPPPP', 9: 'PPPPPSPPSS', A: 'PPPPPPPPPP',
+      },
+    },
+    one: {
+      hard: {
+        5: 'HHHHHHHHHH', 6: 'HHHHHHHHHH', 7: 'HHHHHHHHHH', 8: 'HHHDDHHHHH',
+        9: 'DDDDDHHHHH', 10: 'DDDDDDDDHH', 11: 'DDDDDDDDDD', 12: 'HHSSSHHHHH',
+        13: 'SSSSSHHHHH', 14: 'SSSSSHHHHH', 15: 'SSSSSHHHHH', 16: 'SSSSSHHHRR', 17: 'SSSSSSSSSS',
+      },
+      soft: {
+        13: 'HHDDDHHHHH', 14: 'HHDDDHHHHH', 15: 'HHDDDHHHHH', 16: 'HHDDDHHHHH',
+        17: 'DDDDDHHHHH', 18: 'SddddSSHHS', 19: 'SSSSdSSSSS', 20: 'SSSSSSSSSS',
+      },
+      pair: {
+        2: 'PPPPPPHHHH', 3: 'PPPPPPPHHH', 4: 'HHPPPHHHHH', 6: 'PPPPPPHHHH',
+        7: 'PPPPPPPHrH', 8: 'PPPPPPPPPP', 9: 'PPPPPSPPSS', A: 'PPPPPPPPPP',
+      },
+    },
+  };
+  var UPS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+
+  function chartFor(decks) { return decks <= 1 ? CHARTS.one : decks === 2 ? CHARTS.two : CHARTS.shoe; }
+
+  /**
+   * The book play for a hand against the dealer's up card.
+   * `allowed` says what the table permits right now ({ double, split,
+   * surrender }); anything not permitted falls back the way the chart says.
+   * Returns { action, code, kind, total, key } where action is one of
+   * hit / stand / double / split / surrender.
+   */
+  function advise(cards, upRank, allowed, decks) {
+    allowed = allowed || { double: true, split: true, surrender: true };
+    var chart = chartFor(decks || 6);
+    var col = cardValue(upRank) === 11 ? 9 : cardValue(upRank) - 2;
+    var s = score(cards);
+    var code = null, kind = 'hard', key = s.total;
+
+    if (cards.length === 2 && cardValue(cards[0].r) === cardValue(cards[1].r)) {
+      var pk = cards[0].r === 'A' ? 'A' : String(cardValue(cards[0].r));
+      var row = chart.pair[pk];
+      if (row) {
+        var pc = row.charAt(col);
+        // a pair that cannot be split here is played as its total, except the
+        // one pair entry that is not a split at all (7,7 against a ten, one deck)
+        if (pc !== 'P' || allowed.split) { code = pc; kind = 'pair'; key = pk; }
+      }
+    }
+    if (code === null) {
+      if (s.soft) {
+        kind = 'soft';
+        code = s.total <= 12 ? 'H' : chart.soft[Math.min(s.total, 20)].charAt(col);
+      } else {
+        kind = 'hard';
+        code = s.total <= 4 ? 'H' : chart.hard[Math.min(s.total, 17)].charAt(col);
+      }
+      key = s.total;
+    }
+
+    var two = cards.length === 2;
+    var action;
+    if (code === 'P') action = 'split';
+    else if (code === 'D') action = two && allowed.double ? 'double' : 'hit';
+    else if (code === 'd') action = two && allowed.double ? 'double' : 'stand';
+    else if (code === 'R') action = two && allowed.surrender ? 'surrender' : 'hit';
+    else if (code === 'r') action = two && allowed.surrender ? 'surrender' : 'stand';
+    else action = code === 'S' ? 'stand' : 'hit';
+    return { action: action, code: code, kind: kind, total: s.total, key: key };
+  }
+
+  root.BlackjackStrategy = {
+    advise: advise,
+    chart: chartFor,
+    ups: UPS,
+    hiLo: hiLo,
+    /** Insurance is a losing bet unless the true count is +3 or more. */
+    insure: function (trueCount) { return typeof trueCount === 'number' && trueCount >= 3; },
+  };
   root.BlackjackGame = BlackjackGame;
   root.BlackjackScore = score;
   root.BlackjackDecks = DECK_CHOICES;

@@ -183,6 +183,10 @@
         <span id="bj-msg" class="bj-msg" aria-live="polite">Place your bets</span>
       </div>
       <section id="bj-seats" class="bj-seats" aria-label="Your hands"></section>
+      <div class="bj-hud" aria-live="off">
+        <span id="bj-hud-coach" class="hud-coach" hidden></span>
+        <span id="bj-hud-count" class="hud-count" hidden></span>
+      </div>
       <div class="toasts" id="bj-toasts" aria-live="polite"></div>
     </main>
 
@@ -309,6 +313,33 @@
     </div>
   </div>
 
+  <div id="bj-coach" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="bj-coach-title" hidden>
+    <div class="card">
+      <h2 id="bj-coach-title"></h2>
+      <p id="bj-coach-sub" class="card-sub"></p>
+      <div class="dlg-btns">
+        <button type="button" id="bj-coach-keep" class="btn-sec"></button>
+        <button type="button" id="bj-coach-book" class="btn-pri"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bj-quiz" class="modal" role="dialog" aria-modal="true" aria-labelledby="bj-quiz-title" hidden>
+    <div class="card">
+      <h2 id="bj-quiz-title">Running count?</h2>
+      <p class="card-sub">Every card you have seen since the shuffle: 2&ndash;6 are +1, 7&ndash;9 are 0, tens and aces are &minus;1.</p>
+      <div class="bj-step">
+        <button type="button" id="bj-quiz-down" aria-label="Lower">&minus;</button>
+        <output id="bj-quiz-val">0</output>
+        <button type="button" id="bj-quiz-up" aria-label="Higher">+</button>
+      </div>
+      <div class="dlg-btns">
+        <button type="button" id="bj-quiz-skip" class="btn-sec">Skip</button>
+        <button type="button" id="bj-quiz-check" class="btn-pri">Check</button>
+      </div>
+    </div>
+  </div>
+
   <div id="bj-menu" class="sheet-wrap" role="dialog" aria-modal="true" aria-label="Blackjack menu" hidden>
     <div class="sheet">
       <div class="sheet-head">
@@ -322,6 +353,25 @@
           <button type="button" id="bj-newgame" class="btn-danger">New Game</button>
         </div>
         <section class="sheet-sec">
+          <h3>Training <span id="bj-train-stats" class="muted"></span></h3>
+          <div class="bj-opt">
+            <span>Strategy coach</span>
+            <div id="bj-coach-seg" class="bj-seg" role="group" aria-label="Strategy coach">
+              <button type="button" data-v="off">Off</button>
+              <button type="button" data-v="on">On</button>
+            </div>
+          </div>
+          <div class="bj-opt">
+            <span>Card counting</span>
+            <div id="bj-count-seg" class="bj-seg" role="group" aria-label="Card counting">
+              <button type="button" data-v="off">Off</button>
+              <button type="button" data-v="show">Show</button>
+              <button type="button" data-v="quiz">Quiz</button>
+            </div>
+          </div>
+          <p class="muted small">The coach stops you when a play is not the book play and says why. <b>Show</b> keeps the Hi-Lo count on the table and tags each card (2&ndash;6 are +1, 7&ndash;9 are 0, tens and aces are &minus;1). <b>Quiz</b> hides the count and asks you for it after each hand.</p>
+        </section>
+        <section class="sheet-sec">
           <h3>Decks <span id="bj-decks-note" class="muted"></span></h3>
           <div id="bj-decks" class="bj-decks" role="group" aria-label="Number of decks">
             <button type="button" data-n="1">1</button>
@@ -334,6 +384,11 @@
         <section class="sheet-sec">
           <h3>Recent hands <span id="bj-stats" class="muted"></span></h3>
           <ol id="bj-log" class="roll-list"></ol>
+        </section>
+        <section class="sheet-sec">
+          <h3>Strategy chart <span id="bj-chart-note" class="muted"></span></h3>
+          <div id="bj-chart" class="bj-chart"></div>
+          <p class="muted small bj-key"><b class="k-h">H</b> hit <b class="k-s">S</b> stand <b class="k-d">D</b> double, else hit <b class="k-ds">Ds</b> double, else stand <b class="k-p">P</b> split <b class="k-r">R</b> surrender, else hit <b class="k-r">Rs</b> surrender, else stand</p>
         </section>
         <section class="sheet-sec">
           <h3>Rules</h3>

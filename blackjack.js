@@ -17,6 +17,10 @@
   var DEALER_GAP = 620;   // ms between dealer actions
   var STORE_GAME = 'craps.game';
   var STORE_DECKS = 'craps.bjdecks';
+  var STORE_COACH = 'craps.bjcoach';
+  var STORE_COUNT = 'craps.bjcount';
+  var PLAY = { hit: 'Hit', stand: 'Stand', double: 'Double', split: 'Split', surrender: 'Surrender' };
+  var CODE = { H: 'H', S: 'S', D: 'D', d: 'Ds', P: 'P', R: 'R', r: 'Rs' };
   var DECK_WORD = { 1: 'One deck', 2: 'Two decks', 4: 'Four decks', 6: 'Six decks', 8: 'Eight decks' };
   var SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
   var SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
@@ -32,6 +36,11 @@
     holeBack: 0,      // id of the hole card while it is face down
     timers: [],
     ins: null,        // insurance choices while the prompt is open
+    coach: false,     // training: stop on plays that are not basic strategy
+    count: 'off',     // training: 'off' | 'show' (count on the table) | 'quiz' (asked after each hand)
+    plays: { n: 0, ok: 0 },
+    quiz: { n: 0, ok: 0, guess: 0 },
+    advice: null,     // the book play waiting on the coach prompt
     log: [],
     fit: {},
   };
@@ -88,6 +97,10 @@
       e.appendChild(el('b', '', c.r));
       e.appendChild(el('i', '', g));
       e.appendChild(el('em', '', g));
+      if (ui.count === 'show') {
+        var v = BlackjackStrategy.hiLo(c.r);
+        e.appendChild(el('u', v > 0 ? 'pos' : v < 0 ? 'neg' : '', v > 0 ? '+1' : v < 0 ? '\u22121' : '0'));
+      }
       e.setAttribute('aria-label', c.r + ' of ' + SUIT_NAME[c.s]);
     }
     if (delay != null) { e.classList.add('in'); e.style.setProperty('--d', delay + 'ms'); }
@@ -207,6 +220,7 @@
     });
 
     renderMeters(st, betting);
+    renderHud(st);
     renderMessage(st);
     renderControls(st);
     fitTable(st);
@@ -268,6 +282,24 @@
     setText(dom.shoe, String(st.shoe));
     fitMeters(false);
     void betting;
+  }
+
+  function signed(n) { return n > 0 ? '+' + n : n < 0 ? '\u2212' + Math.abs(n) : '0'; }
+
+  // Training read-outs in the top corners of the felt
+  function renderHud(st) {
+    st = st || game.getState();
+    var c = dom.hudCoach, k = dom.hudCount;
+    c.hidden = !ui.coach;
+    if (ui.coach) setText(c, 'Coach ' + ui.plays.ok + '/' + ui.plays.n);
+    k.hidden = ui.count === 'off';
+    if (ui.count === 'show') setText(k, 'Count ' + signed(st.count.running) + ' \u00b7 True ' + signed(st.count.trueCount));
+    else if (ui.count === 'quiz') setText(k, 'Count quiz ' + ui.quiz.ok + '/' + ui.quiz.n);
+  }
+  function flashHud(node, cls) {
+    node.classList.remove('good', 'bad');
+    node.classList.add(cls);
+    setTimeout(function () { node.classList.remove(cls); }, 700);
   }
 
   // Shrink a meter's type rather than let a long figure clip (same idea as the craps table).
@@ -467,7 +499,8 @@
     }
     logRound(st);
     if (!$('bj-menu').hidden) renderMenu();
-    checkBroke();
+    if (ui.count === 'quiz' && visible()) later(900, openQuiz);
+    else checkBroke();
   }
 
   function logRound(st) {
@@ -492,8 +525,75 @@
     }
   }
 
-  function play(action) {
+  // ----- strategy coach -----
+  function handName(adv, cards) {
+    if (adv.kind === 'pair') {
+      var r = cards[0].r;
+      return 'a pair of ' + (r === 'A' ? 'aces' : adv.key === '10' ? 'tens' : r + 's');
+    }
+    return (adv.kind === 'soft' ? 'soft ' : 'hard ') + adv.total;
+  }
+  function upName(rank) {
+    if (rank === 'A') return 'an ace';
+    if (rank === '8') return 'an 8';
+    if (rank === '10' || rank === 'J' || rank === 'Q' || rank === 'K') return 'a ten';
+    return 'a ' + rank;
+  }
+  function why(adv, cards, upRank) {
+    var up = upRank === 'A' ? 11 : Math.min(10, parseInt(upRank, 10) || 10);
+    var a = adv.action;
+    if (a === 'surrender') return 'This hand loses more than half the bet on average, so giving up half is the cheaper way out.';
+    if (a === 'split') {
+      if (cards[0].r === 'A') return 'Two aces together are a weak 12; apart they are two strong starts.';
+      if (adv.key === '8') return 'Sixteen is the worst total there is. Two eights played apart are each a fair start.';
+      return 'Against this dealer card, two hands starting from ' + adv.key + ' earn more than one hand of ' + adv.total + '.';
+    }
+    if (a === 'double') return 'You are the favourite here, so get more money on the table while you can. One card is all you need.';
+    if (a === 'stand') {
+      if (adv.kind === 'pair') return adv.key === '10' ? 'Twenty wins far too often to break up.' : 'Eighteen is good enough against this card; splitting gives some of that away.';
+      if (adv.kind === 'soft') return 'This is already a good total, and drawing more often makes it worse than better.';
+      if (adv.total >= 17) return 'With ' + adv.total + ' another card busts you too often.';
+      return 'The dealer must draw with ' + upName(upRank) + ' showing and busts often. Do not risk busting first.';
+    }
+    if (adv.kind === 'soft') return 'A soft hand cannot bust with one card, and ' + adv.total + ' is not enough to stand on here.';
+    if (adv.total <= 11) return 'You cannot bust, and this total is far too low to stand on.';
+    if (up >= 7) return 'The dealer most likely has 17 or better, so ' + adv.total + ' will not win by standing.';
+    return 'Against ' + upName(upRank) + ', a ' + adv.total + ' does better drawing than standing.';
+  }
+  function openCoach(adv, chosen, cards, upRank) {
+    ui.advice = { book: adv.action, chosen: chosen };
+    setText($('bj-coach-title'), 'The book says ' + PLAY[adv.action].toLowerCase());
+    setText($('bj-coach-sub'), 'You have ' + handName(adv, cards) + ' against ' + upName(upRank) + '. ' + why(adv, cards, upRank));
+    setText($('bj-coach-keep'), 'Keep ' + PLAY[chosen]);
+    setText($('bj-coach-book'), PLAY[adv.action]);
+    $('bj-coach').hidden = false;
+  }
+  function closeCoach(useBook) {
+    var a = ui.advice;
+    ui.advice = null;
+    $('bj-coach').hidden = true;
+    shell.heal();
+    if (a) play(useBook ? a.book : a.chosen, true);
+  }
+
+  function play(action, coached) {
     if (ui.busy || game.getPhase() !== 'player') return;
+    if (ui.coach && !coached) {
+      var o = game.getOptions();
+      if (o[action]) {
+        var cs = game.getState(), ch = cs.hands[cs.active], upRank = cs.dealer.cards[0].r;
+        var adv = BlackjackStrategy.advise(ch.cards, upRank, o, game.rules.decks);
+        ui.plays.n++;
+        if (adv.action !== action) {
+          renderHud(cs);
+          flashHud(dom.hudCoach, 'bad');
+          openCoach(adv, action, ch.cards, upRank);
+          return;
+        }
+        ui.plays.ok++;
+        flashHud(dom.hudCoach, 'good');
+      }
+    }
     var r = game[action]();
     if (!r.success) { toast(r.message, 'warn'); return; }
     if (action === 'double' || action === 'split') shell.play('chip');
@@ -524,7 +624,7 @@
     if (!d.success) { toast(d.message, 'warn'); return; }
     ui.seen = {};
     ui.stamped = {};
-    if (d.shuffled) toast('New shoe — the cards were shuffled.');
+    if (d.shuffled) toast('New shoe — the cards were shuffled.' + (ui.count !== 'off' ? ' The count starts again at 0.' : ''));
     proceed(render());
   }
 
@@ -603,6 +703,18 @@
   function answerInsurance(yes) {
     if (!ui.ins || game.getPhase() !== 'insurance') return;
     var choice = !yes ? false : ui.ins.some(Boolean) ? ui.ins : true;
+    if (ui.coach) {
+      // insurance is only worth taking at a true count of +3 or more, which you can only know by counting
+      var tc = ui.count !== 'off' ? game.getCount().trueCount : undefined;
+      var should = BlackjackStrategy.insure(tc);
+      ui.plays.n++;
+      if (should === !!yes) { ui.plays.ok++; flashHud(dom.hudCoach, 'good'); }
+      else {
+        flashHud(dom.hudCoach, 'bad');
+        toast(should ? 'The book says insure: the true count is +3 or more, so the deck is rich in tens.'
+          : 'The book says no insurance: it loses money unless the true count is +3 or more.', 'warn');
+      }
+    }
     ui.ins = null;
     $('bj-ins').hidden = true;
     shell.heal();
@@ -610,6 +722,92 @@
     if (r.skipped) toast('Not enough credit to insure every hand.', 'warn');
     if (r.taken) shell.play('chip');
     proceed(render());
+  }
+
+  // ===================================================================
+  // Count quiz
+  // ===================================================================
+  function openQuiz() {
+    if (game.inRound() || !visible() || ui.count !== 'quiz') { checkBroke(); return; }
+    setText($('bj-quiz-val'), signed(ui.quiz.guess));
+    $('bj-quiz').hidden = false;
+  }
+  function stepQuiz(by) {
+    ui.quiz.guess = Math.max(-99, Math.min(99, ui.quiz.guess + by));
+    setText($('bj-quiz-val'), signed(ui.quiz.guess));
+    shell.play('tick');
+  }
+  function closeQuiz(check) {
+    if ($('bj-quiz').hidden) return;
+    $('bj-quiz').hidden = true;
+    shell.heal();
+    if (check) {
+      var c = game.getCount();
+      var right = c.running === ui.quiz.guess;
+      ui.quiz.n++;
+      if (right) {
+        ui.quiz.ok++;
+        toast('Correct: the count is ' + signed(c.running) + ' (true ' + signed(c.trueCount) + ').', 'good');
+        shell.play('win');
+      } else {
+        toast('The count is ' + signed(c.running) + ', not ' + signed(ui.quiz.guess) + '.', 'warn');
+        ui.quiz.guess = c.running; // start the next hand from the right number
+        shell.play('lose');
+      }
+      renderHud();
+      flashHud(dom.hudCount, right ? 'good' : 'bad');
+    }
+    checkBroke();
+  }
+
+  function setCoach(on) {
+    ui.coach = !!on;
+    try { localStorage.setItem(STORE_COACH, ui.coach ? '1' : '0'); } catch (e) { /* ignore */ }
+    render();
+    renderMenu();
+  }
+  function setCount(mode) {
+    if (mode !== 'show' && mode !== 'quiz') mode = 'off';
+    ui.count = mode;
+    if (mode === 'quiz') ui.quiz.guess = game.getCount().running;
+    try { localStorage.setItem(STORE_COUNT, mode); } catch (e) { /* ignore */ }
+    render();
+    renderMenu();
+  }
+
+  function renderChart() {
+    var decks = game.rules.decks, ch = BlackjackStrategy.chart(decks);
+    setText($('bj-chart-note'), decks === 1 ? 'one deck' : decks === 2 ? 'two decks' : '4\u20138 decks');
+    var box = $('bj-chart');
+    if (box.dataset.decks === String(decks)) return;
+    box.dataset.decks = String(decks);
+    var t = document.createElement('table');
+    function head(name) {
+      var tr = document.createElement('tr');
+      tr.appendChild(el('th', 'grp', name));
+      BlackjackStrategy.ups.forEach(function (u) { tr.appendChild(el('th', '', u)); });
+      t.appendChild(tr);
+    }
+    function row(label, codes) {
+      var tr = document.createElement('tr');
+      tr.appendChild(el('th', 'row', label));
+      codes.split('').forEach(function (c) { tr.appendChild(el('td', 'c-' + c, CODE[c])); });
+      t.appendChild(tr);
+    }
+    head('Hard');
+    row('17+', ch.hard[17]);
+    for (var h = 16; h >= 8; h--) row(String(h), ch.hard[h]);
+    row('5\u20137', ch.hard[7]);
+    head('Soft');
+    for (var s = 20; s >= 13; s--) row('A,' + (s - 11), ch.soft[s]);
+    head('Pairs');
+    row('A,A', ch.pair.A);
+    row('10s', 'SSSSSSSSSS');
+    ['9', '8', '7', '6'].forEach(function (p) { row(p + ',' + p, ch.pair[p]); });
+    row('5,5', ch.hard[10]);
+    ['4', '3', '2'].forEach(function (p) { row(p + ',' + p, ch.pair[p]); });
+    box.textContent = '';
+    box.appendChild(t);
   }
 
   // ===================================================================
@@ -627,6 +825,17 @@
     var sb = $('bj-sound');
     sb.textContent = 'Sound: ' + (shell.soundOn() ? 'On' : 'Off');
     sb.setAttribute('aria-pressed', shell.soundOn() ? 'true' : 'false');
+    document.querySelectorAll('#bj-coach-seg button').forEach(function (b) {
+      b.setAttribute('aria-pressed', (b.dataset.v === 'on') === ui.coach ? 'true' : 'false');
+    });
+    document.querySelectorAll('#bj-count-seg button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.v === ui.count ? 'true' : 'false');
+    });
+    var bits = [];
+    if (ui.plays.n) bits.push('plays ' + ui.plays.ok + '/' + ui.plays.n + ' (' + Math.round(ui.plays.ok / ui.plays.n * 100) + '%)');
+    if (ui.quiz.n) bits.push('counts ' + ui.quiz.ok + '/' + ui.quiz.n);
+    setText($('bj-train-stats'), bits.join(' \u00b7 '));
+    renderChart();
     var decks = game.rules.decks, locked = game.inRound();
     document.querySelectorAll('#bj-decks button').forEach(function (b) {
       var on = parseInt(b.dataset.n, 10) === decks;
@@ -667,6 +876,7 @@
     if (r.changed) {
       shell.play('card');
       ui.seen = {}; ui.stamped = {}; ui.holeBack = 0;
+      ui.quiz.guess = 0;
       render();
       toast(DECK_WORD[n] + ' \u2014 shuffled and ready.', 'good');
     }
@@ -677,7 +887,12 @@
     ui.timers.forEach(clearTimeout);
     ui.timers = [];
     ui.ins = null;
+    ui.advice = null;
+    ui.plays = { n: 0, ok: 0 };
+    ui.quiz = { n: 0, ok: 0, guess: 0 };
     $('bj-ins').hidden = true;
+    $('bj-coach').hidden = true;
+    $('bj-quiz').hidden = true;
     closeMenu();
     game.reset();
     ui.busy = false;
@@ -720,6 +935,13 @@
     dom.bet = $('bj-bet');
     dom.win = $('bj-win');
     dom.shoe = $('bj-shoe');
+    try {
+      ui.coach = localStorage.getItem(STORE_COACH) === '1';
+      var cm = localStorage.getItem(STORE_COUNT);
+      if (cm === 'show' || cm === 'quiz') ui.count = cm;
+    } catch (e) { /* ignore */ }
+    dom.hudCoach = $('bj-hud-coach');
+    dom.hudCount = $('bj-hud-count');
     dom.felt = $('bj-felt');
     dom.dealer = document.querySelector('#bj-felt .bj-dealer');
     dom.dcards = $('bj-dcards');
@@ -788,13 +1010,25 @@
     document.querySelectorAll('#bj-decks button').forEach(function (b) {
       b.addEventListener('click', function () { onDecks(parseInt(b.dataset.n, 10)); });
     });
+    document.querySelectorAll('#bj-coach-seg button').forEach(function (b) {
+      b.addEventListener('click', function () { setCoach(b.dataset.v === 'on'); });
+    });
+    document.querySelectorAll('#bj-count-seg button').forEach(function (b) {
+      b.addEventListener('click', function () { setCount(b.dataset.v); });
+    });
+    $('bj-coach-keep').addEventListener('click', function () { closeCoach(false); });
+    $('bj-coach-book').addEventListener('click', function () { closeCoach(true); });
+    $('bj-quiz-down').addEventListener('click', function () { stepQuiz(-1); });
+    $('bj-quiz-up').addEventListener('click', function () { stepQuiz(1); });
+    $('bj-quiz-skip').addEventListener('click', function () { closeQuiz(false); });
+    $('bj-quiz-check').addEventListener('click', function () { closeQuiz(true); });
     $('btn-to-craps').addEventListener('click', function () { show('craps'); });
     $('btn-to-bj').addEventListener('click', function () { show('bj'); });
 
     document.addEventListener('keydown', function (e) {
       if (!visible()) return;
       if (e.key === 'Escape') { if (!$('bj-menu').hidden) closeMenu(); return; }
-      if (!$('bj-menu').hidden || !$('bj-ins').hidden || !$('dialog').hidden) return;
+      if (!$('bj-menu').hidden || !$('bj-ins').hidden || !$('dialog').hidden || !$('bj-coach').hidden || !$('bj-quiz').hidden) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       var k = (e.key || '').toLowerCase();
       if (k === 'h') play('hit');
@@ -827,6 +1061,8 @@
         seat: onSeat,
         insurance: answerInsurance,
         isBusy: function () { return ui.busy; },
+        setCoach: setCoach,
+        setCount: setCount,
       };
     }
   }

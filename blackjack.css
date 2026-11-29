@@ -361,6 +361,89 @@
 .bj-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; }
 .bj-controls button:disabled:active { transform: none; filter: grayscale(0.7); }
 
+/* ----- training: the read-outs on the felt ----- */
+.bj-hud span {
+  position: absolute;
+  top: 12px;
+  z-index: 3;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 5, 3, 0.62);
+  border: 1px solid rgba(217, 180, 91, 0.4);
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bj-hud .hud-coach { left: 13px; }
+.bj-hud .hud-count { right: 13px; }
+.bj-hud span.good { border-color: var(--win); color: var(--win); }
+.bj-hud span.bad { border-color: #ff8f86; color: #ff9c94; }
+/* Hi-Lo value on each card while the count is shown */
+.bj-card u {
+  position: absolute;
+  left: 5%;
+  bottom: 5%;
+  padding: 0 calc(var(--cw, 44px) * 0.04);
+  border-radius: 3px;
+  font-size: calc(var(--cw, 44px) * 0.22);
+  font-weight: 900;
+  line-height: 1.25;
+  text-decoration: none;
+  color: #fff;
+  background: #6b6660;
+}
+.bj-card u.pos { background: #12883f; }
+.bj-card u.neg { background: #a3261d; }
+
+/* count quiz */
+.bj-step { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 10px; margin: 0 0 14px; }
+.bj-step button {
+  height: 56px;
+  border-radius: 12px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--cream);
+  background: linear-gradient(#4a4540, #24201c);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+}
+.bj-step button:active { filter: brightness(1.25); }
+.bj-step output { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
+
+/* training options in the menu */
+.bj-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.bj-seg { display: flex; gap: 4px; }
+.bj-seg button {
+  min-width: 56px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cream);
+  background: linear-gradient(#4a4540, #24201c);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+}
+.bj-seg button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+
+/* strategy chart in the menu */
+.bj-chart table { width: 100%; border-collapse: separate; border-spacing: 1px; table-layout: fixed; font-size: 11px; font-weight: 800; text-align: center; }
+.bj-chart th { padding: 3px 0; color: var(--gold); font-weight: 800; }
+.bj-chart th.grp { text-align: left; padding-top: 8px; letter-spacing: 0.1em; text-transform: uppercase; font-size: 10px; }
+.bj-chart th.row { text-align: left; color: var(--cream); width: 44px; }
+.bj-chart td { padding: 4px 0; border-radius: 3px; color: #fff; }
+.bj-chart .c-H, .bj-key .k-h { background: #a3261d; }
+.bj-chart .c-S, .bj-key .k-s { background: #d9b22a; color: #1b1200; }
+.bj-chart .c-D, .bj-key .k-d { background: #2450b8; }
+.bj-chart .c-d, .bj-key .k-ds { background: #5a7fe0; }
+.bj-chart .c-P, .bj-key .k-p { background: #17893f; }
+.bj-chart .c-R, .bj-chart .c-r, .bj-key .k-r { background: #efe9d8; color: #1b1200; }
+.bj-key b { display: inline-block; min-width: 20px; margin: 0 2px 3px 6px; padding: 0 3px; border-radius: 3px; text-align: center; color: #fff; }
+.bj-key b:first-child { margin-left: 0; }
+
 /* ----- deck choice in the menu ----- */
 .bj-decks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .bj-decks button {

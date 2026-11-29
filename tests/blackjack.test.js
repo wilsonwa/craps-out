@@ -8,6 +8,7 @@ global.self = global;
 require(path.join(__dirname, '..', 'blackjack-engine.js'));
 
 var BlackjackGame = global.BlackjackGame;
+var Strategy = global.BlackjackStrategy;
 var score = global.BlackjackScore;
 
 var passed = 0, failed = 0;
@@ -545,6 +546,211 @@ test('money is conserved over thousands of random hands', function () {
     st.hands.forEach(function (h) { perSeat[h.seat] = (perSeat[h.seat] || 0) + 1; });
     Object.keys(perSeat).forEach(function (k) { assert.ok(perSeat[k] <= 4); });
   }
+});
+
+// ------------------------------------------------------------------
+// Card counting
+// ------------------------------------------------------------------
+test('count: Hi-Lo values', function () {
+  assert.deepStrictEqual(['2', '3', '4', '5', '6'].map(Strategy.hiLo), [1, 1, 1, 1, 1]);
+  assert.deepStrictEqual(['7', '8', '9'].map(Strategy.hiLo), [0, 0, 0]);
+  assert.deepStrictEqual(['10', 'J', 'Q', 'K', 'A'].map(Strategy.hiLo), [-1, -1, -1, -1, -1]);
+});
+
+test('count: the hole card is not counted until it is turned over', function () {
+  var g = start(['5', '6', '4', 'K', '3']);       // player 5,4  dealer 6 up, K down
+  assert.strictEqual(g.getCount().running, 3);    // 5, 6, 4
+  g.peek();
+  g.hit();                                        // 3 -> 12
+  assert.strictEqual(g.getCount().running, 4);
+  g.stand();
+  g.stack(['9']);
+  g.dealerStep();                                 // turns the king
+  assert.strictEqual(g.getCount().running, 3);
+  g.playDealer();                                 // 16 + 9
+  assert.strictEqual(g.getCount().running, 3);
+});
+
+test('count: carries from hand to hand and matches every card dealt', function () {
+  var g = new BlackjackGame(100000);
+  var seen = 0;
+  for (var n = 0; n < 12; n++) {
+    g.placeBet(0, 5); g.placeBet(1, 5);
+    var d = g.deal();
+    if (d.shuffled) seen = 0;
+    if (g.getPhase() === 'insurance') g.insurance(false);
+    g.peek();
+    while (g.getPhase() === 'player') {
+      if (g.getState().hands[g.getState().active].total < 15) g.hit(); else g.stand();
+    }
+    g.playDealer();
+    g._hands.forEach(function (h) { h.cards.forEach(function (c) { seen += Strategy.hiLo(c.r); }); });
+    g._dealer.cards.forEach(function (c) { seen += Strategy.hiLo(c.r); });
+    assert.strictEqual(g.getCount().running, seen, 'after hand ' + n);
+  }
+  var c = g.getCount();
+  assert.strictEqual(c.decksLeft, g.getState().shoe / 52);
+  assert.strictEqual(c.trueCount, Math.round(c.running / c.decksLeft * 10) / 10);
+});
+
+test('count: a whole deck counts to zero, and a shuffle starts again', function () {
+  var g = new BlackjackGame(1000, { decks: 1 });
+  var total = 0;
+  g._shoe.forEach(function (c) { total += Strategy.hiLo(c.r); });
+  assert.strictEqual(total, 0);
+  g.placeBet(0, 5);
+  g.stack(['5', '6', '4', '3']);
+  g.deal(); g.peek();
+  while (g.getPhase() === 'player') g.stand();
+  g.playDealer();
+  assert.notStrictEqual(g.getCount().running, 0);
+  g.setDecks(2);
+  assert.strictEqual(g.getCount().running, 0);
+});
+
+// ------------------------------------------------------------------
+// Basic strategy
+// ------------------------------------------------------------------
+function book(hand, up, decks, allowed) {
+  return Strategy.advise(cards(hand), up, allowed, decks || 6).action;
+}
+
+test('strategy: hard totals (4-8 decks)', function () {
+  assert.strictEqual(book(['10', '6'], '10'), 'surrender');
+  assert.strictEqual(book(['10', '6'], '9'), 'surrender');
+  assert.strictEqual(book(['10', '6'], '8'), 'hit');
+  assert.strictEqual(book(['10', '6'], '6'), 'stand');
+  assert.strictEqual(book(['10', '5'], '10'), 'surrender');
+  assert.strictEqual(book(['10', '5'], 'A'), 'hit');
+  assert.strictEqual(book(['10', '2'], '2'), 'hit');
+  assert.strictEqual(book(['10', '2'], '3'), 'hit');
+  assert.strictEqual(book(['10', '2'], '4'), 'stand');
+  assert.strictEqual(book(['10', '3'], '2'), 'stand');
+  assert.strictEqual(book(['6', '5'], '10'), 'double');
+  assert.strictEqual(book(['6', '5'], 'A'), 'hit');
+  assert.strictEqual(book(['6', '4'], '9'), 'double');
+  assert.strictEqual(book(['6', '4'], '10'), 'hit');
+  assert.strictEqual(book(['5', '4'], '2'), 'hit');
+  assert.strictEqual(book(['5', '4'], '3'), 'double');
+  assert.strictEqual(book(['5', '3'], '6'), 'hit');
+  assert.strictEqual(book(['10', '7'], 'A'), 'stand');
+});
+
+test('strategy: soft totals (4-8 decks)', function () {
+  assert.strictEqual(book(['A', '7'], '2'), 'stand');
+  assert.strictEqual(book(['A', '7'], '3'), 'double');
+  assert.strictEqual(book(['A', '7'], '8'), 'stand');
+  assert.strictEqual(book(['A', '7'], '9'), 'hit');
+  assert.strictEqual(book(['A', '7'], 'A'), 'hit');
+  assert.strictEqual(book(['A', '6'], '2'), 'hit');
+  assert.strictEqual(book(['A', '6'], '3'), 'double');
+  assert.strictEqual(book(['A', '2'], '4'), 'hit');
+  assert.strictEqual(book(['A', '2'], '5'), 'double');
+  assert.strictEqual(book(['A', '4'], '4'), 'double');
+  assert.strictEqual(book(['A', '8'], '6'), 'stand');
+  assert.strictEqual(book(['A', '9'], '6'), 'stand');
+});
+
+test('strategy: pairs (4-8 decks)', function () {
+  assert.strictEqual(book(['A', 'A'], 'A'), 'split');
+  assert.strictEqual(book(['8', '8'], '10'), 'split');
+  assert.strictEqual(book(['8', '8'], 'A'), 'split');
+  assert.strictEqual(book(['K', 'Q'], '6'), 'stand');
+  assert.strictEqual(book(['5', '5'], '9'), 'double');
+  assert.strictEqual(book(['5', '5'], '10'), 'hit');
+  assert.strictEqual(book(['9', '9'], '7'), 'stand');
+  assert.strictEqual(book(['9', '9'], '8'), 'split');
+  assert.strictEqual(book(['9', '9'], '10'), 'stand');
+  assert.strictEqual(book(['4', '4'], '4'), 'hit');
+  assert.strictEqual(book(['4', '4'], '5'), 'split');
+  assert.strictEqual(book(['6', '6'], '2'), 'split');
+  assert.strictEqual(book(['6', '6'], '7'), 'hit');
+  assert.strictEqual(book(['7', '7'], '7'), 'split');
+  assert.strictEqual(book(['7', '7'], '8'), 'hit');
+  assert.strictEqual(book(['2', '2'], '7'), 'split');
+  assert.strictEqual(book(['3', '3'], '8'), 'hit');
+});
+
+test('strategy: falls back when the play is not available', function () {
+  var none = { double: false, split: false, surrender: false };
+  assert.strictEqual(book(['10', '6'], '10', 6, none), 'hit');          // no surrender
+  assert.strictEqual(book(['6', '5'], '6', 6, none), 'hit');            // no double
+  assert.strictEqual(book(['A', '7'], '5', 6, none), 'stand');          // soft 18 stands
+  assert.strictEqual(book(['8', '8'], '10', 6, none), 'hit');           // 16, no split, no surrender
+  assert.strictEqual(book(['8', '8'], '6', 6, none), 'stand');
+  assert.strictEqual(book(['A', 'A'], '6', 6, none), 'hit');            // soft 12
+  assert.strictEqual(book(['5', '3', '3'], '6'), 'hit');                // 11 in three cards cannot double
+  assert.strictEqual(book(['A', '3', '4'], '4'), 'stand');              // soft 18 in three cards
+  assert.strictEqual(book(['A', '2', '4'], '4'), 'hit');                // soft 17 in three cards
+  assert.strictEqual(book(['10', '4', '2'], '10'), 'hit');              // 16 in three cards cannot surrender
+});
+
+test('strategy: two decks differ where the chart says so', function () {
+  assert.strictEqual(book(['6', '5'], 'A', 2), 'double');
+  assert.strictEqual(book(['5', '4'], '2', 2), 'double');
+  assert.strictEqual(book(['10', '6'], '9', 2), 'hit');
+  assert.strictEqual(book(['10', '6'], 'A', 2), 'surrender');
+  assert.strictEqual(book(['6', '6'], '7', 2), 'split');
+  assert.strictEqual(book(['7', '7'], '8', 2), 'split');
+  assert.strictEqual(book(['A', '6'], '2', 2), 'hit');
+});
+
+test('strategy: one deck differs where the chart says so', function () {
+  assert.strictEqual(book(['5', '3'], '5', 1), 'double');
+  assert.strictEqual(book(['5', '3'], '4', 1), 'hit');
+  assert.strictEqual(book(['6', '5'], 'A', 1), 'double');
+  assert.strictEqual(book(['10', '5'], '10', 1), 'hit');
+  assert.strictEqual(book(['10', '6'], '10', 1), 'surrender');
+  assert.strictEqual(book(['A', '6'], '2', 1), 'double');
+  assert.strictEqual(book(['A', '2'], '4', 1), 'double');
+  assert.strictEqual(book(['A', '7'], 'A', 1), 'stand');
+  assert.strictEqual(book(['A', '8'], '6', 1), 'double');
+  assert.strictEqual(book(['A', '8'], '5', 1), 'stand');
+  assert.strictEqual(book(['7', '7'], '10', 1), 'surrender');
+  assert.strictEqual(book(['7', '7'], '10', 1, { double: true, split: true, surrender: false }), 'stand');
+  assert.strictEqual(book(['7', '7'], '8', 1), 'split');
+  assert.strictEqual(book(['3', '3'], '8', 1), 'split');
+  assert.strictEqual(book(['4', '4'], '4', 1), 'split');
+  assert.strictEqual(book(['2', '2'], '8', 1), 'hit');
+});
+
+test('strategy: every chart row covers all ten dealer cards with known plays', function () {
+  [1, 2, 6].forEach(function (d) {
+    var ch = Strategy.chart(d);
+    ['hard', 'soft', 'pair'].forEach(function (k) {
+      Object.keys(ch[k]).forEach(function (row) {
+        assert.ok(/^[HSDdPRr]{10}$/.test(ch[k][row]), d + ' decks ' + k + ' ' + row + ': ' + ch[k][row]);
+      });
+    });
+  });
+});
+
+test('strategy: the book play is always one the table allows', function () {
+  var seed = 7;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; }
+  [1, 2, 6].forEach(function (decks) {
+    var g = new BlackjackGame(1000000, { randomFn: rnd, decks: decks });
+    for (var n = 0; n < 1500; n++) {
+      g.placeBet(0, 25); g.placeBet(1, 25);
+      g.deal();
+      if (g.getPhase() === 'insurance') g.insurance(false);
+      g.peek();
+      var guard = 0;
+      while (g.getPhase() === 'player') {
+        assert.ok(++guard < 100);
+        var st = g.getState(), h = st.hands[st.active];
+        var a = Strategy.advise(h.cards, st.dealer.cards[0].r, g.getOptions(), decks).action;
+        assert.ok(g[a]().success, a + ' refused on ' + h.cards.map(function (c) { return c.r; }).join(','));
+      }
+      g.playDealer();
+    }
+  });
+});
+
+test('strategy: insurance only at a true count of +3 or more', function () {
+  assert.strictEqual(Strategy.insure(2.9), false);
+  assert.strictEqual(Strategy.insure(3), true);
+  assert.strictEqual(Strategy.insure(undefined), false);
 });
 
 test('reset restores the starting bankroll and an empty table', function () {
