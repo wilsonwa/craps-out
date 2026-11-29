@@ -16,6 +16,8 @@
   var DEAL_GAP = 170;     // ms between cards coming off the shoe
   var DEALER_GAP = 620;   // ms between dealer actions
   var STORE_GAME = 'craps.game';
+  var STORE_DECKS = 'craps.bjdecks';
+  var DECK_WORD = { 1: 'One deck', 2: 'Two decks', 4: 'Four decks', 6: 'Six decks', 8: 'Eight decks' };
   var SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
   var SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
   var RESULT = {
@@ -162,6 +164,7 @@
         S.hands.appendChild(handEl(h, active, delay, hs.length > 1));
       });
       S.el.classList.toggle('turn', turn);
+      S.seat.classList.toggle('turn', turn);
       S.el.classList.toggle('open', betting && !anyBet && !anyHands);
 
       // the betting circle: the bet waiting for the deal, or the money riding on this seat
@@ -335,12 +338,42 @@
     if (box !== dom.dealer) box.style.gridTemplateColumns = 'repeat(' + cols + ', auto)';
   }
 
+  // The table is half-round, so a betting circle near the side has to sit
+  // higher than one in the middle. Each seat is lifted by exactly as much as
+  // the curve rises under its circle, wherever the seat currently is (a seat
+  // that has split is wider, which moves its neighbours).
+  function liftSeats() {
+    var f = dom.felt.getBoundingClientRect();
+    if (!f.width) return;
+    var bow = parseFloat(getComputedStyle(dom.felt).getPropertyValue('--bow')) / 100 || 0;
+    var ry = bow * f.height, rx = f.width / 2 - 10, cx = f.left + f.width / 2;
+    function riseAt(off) {
+      var t = Math.min(0.985, off / rx);
+      return ry * (1 - Math.sqrt(1 - t * t));
+    }
+    dom.seats.forEach(function (S) {
+      var r = S.seat.getBoundingClientRect();
+      var d = Math.abs(r.left + r.width / 2 - cx);
+      // the amount under the circle is the lowest thing on the seat; the circle
+      // is wider but starts that much higher
+      var under = S.amt.offsetHeight + 2;
+      var rise = Math.round(Math.max(
+        riseAt(d + S.amt.offsetWidth / 2 + 3),
+        riseAt(d + S.ring.offsetWidth / 2 + 3) - under, 0));
+      if (S.rise !== rise) { S.rise = rise; S.seat.style.paddingBottom = rise + 'px'; }
+    });
+  }
+
   function fitTable(st) {
     if (!visible()) return;
     st = st || game.getState();
+    liftSeats();
     var big = window.innerWidth >= 600 && window.innerHeight >= 600;
     var cap = big ? 96 : 68, metaH = big ? 23 : 19;
-    fitBox(dom.dealer, [st.dealer.cards.length], metaH + (big ? 22 : 18), cap);
+    // what the dealer's label and total take from the height (none where the
+    // total sits beside the cards: see --extra in blackjack.css)
+    var extra = parseFloat(getComputedStyle(dom.dealer).getPropertyValue('--extra'));
+    fitBox(dom.dealer, [st.dealer.cards.length], isNaN(extra) ? metaH + 18 : extra, cap);
     dom.seats.forEach(function (S, i) {
       var counts = [];
       st.hands.forEach(function (h) { if (h.seat === i) counts.push(h.cards.length); });
@@ -563,6 +596,15 @@
     var sb = $('bj-sound');
     sb.textContent = 'Sound: ' + (shell.soundOn() ? 'On' : 'Off');
     sb.setAttribute('aria-pressed', shell.soundOn() ? 'true' : 'false');
+    var decks = game.rules.decks, locked = game.inRound();
+    document.querySelectorAll('#bj-decks button').forEach(function (b) {
+      var on = parseInt(b.dataset.n, 10) === decks;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.disabled = locked && !on;
+    });
+    setText($('bj-decks-note'), locked ? 'finish the hand to change' : '');
+    setText($('bj-shoe-rule'), DECK_WORD[decks] + ', shuffled when about ' +
+      (decks === 1 ? 'half the deck' : decks === 2 ? 'a third of the cards' : 'a quarter of the shoe') + ' is left');
     var total = 0;
     ui.log.forEach(function (r) { total += r.net; });
     setText($('bj-stats'), ui.log.length ? (total > 0 ? '+' + money(total) : total < 0 ? money(total) : 'even') : '');
@@ -585,6 +627,19 @@
       li.appendChild(det);
       list.appendChild(li);
     });
+  }
+
+  function onDecks(n) {
+    var r = game.setDecks(n);
+    if (!r.success) { toast(r.message, 'warn'); return; }
+    try { localStorage.setItem(STORE_DECKS, String(n)); } catch (e) { /* ignore */ }
+    if (r.changed) {
+      shell.play('card');
+      ui.seen = {}; ui.stamped = {}; ui.holeBack = 0;
+      render();
+      toast(DECK_WORD[n] + ' \u2014 shuffled and ready.', 'good');
+    }
+    renderMenu();
   }
 
   function newGame() {
@@ -625,12 +680,16 @@
     shell = window.CasinoShell;
     if (!shell || typeof BlackjackGame === 'undefined') return;
     money = shell.money;
-    game = new BlackjackGame(shell.startBankroll, { seats: SEATS });
+    var decks = 6;
+    try { decks = parseInt(localStorage.getItem(STORE_DECKS), 10); } catch (e) { /* ignore */ }
+    if ((window.BlackjackDecks || []).indexOf(decks) === -1) decks = 6;
+    game = new BlackjackGame(shell.startBankroll, { seats: SEATS, decks: decks });
     dom.root = $('bj');
     dom.credit = $('bj-credit');
     dom.bet = $('bj-bet');
     dom.win = $('bj-win');
     dom.shoe = $('bj-shoe');
+    dom.felt = $('bj-felt');
     dom.dealer = document.querySelector('#bj-felt .bj-dealer');
     dom.dcards = $('bj-dcards');
     dom.dtot = $('bj-dtot');
@@ -665,7 +724,7 @@
         seat.appendChild(spot);
         seat.addEventListener('click', function () { onSeat(i); });
         wrap.appendChild(seat);
-        dom.seats.push({ el: seat, hands: hands, ring: ring, amt: amt, amount: 0 });
+        dom.seats.push({ el: spot, seat: seat, hands: hands, ring: ring, amt: amt, amount: 0 });
       })(i);
     }
 
@@ -694,6 +753,9 @@
     $('bj-sound').addEventListener('click', function (e) { shell.toggleSound(e); renderMenu(); });
     $('bj-newgame').addEventListener('click', function () {
       shell.confirm('New game?', 'This clears the blackjack table and resets its credit to ' + money(shell.startBankroll) + '.', 'New Game', newGame);
+    });
+    document.querySelectorAll('#bj-decks button').forEach(function (b) {
+      b.addEventListener('click', function () { onDecks(parseInt(b.dataset.n, 10)); });
     });
     $('btn-to-craps').addEventListener('click', function () { show('craps'); });
     $('btn-to-bj').addEventListener('click', function () { show('bj'); });

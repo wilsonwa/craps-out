@@ -459,6 +459,56 @@ test('shoe is reshuffled once the cut card is reached, never mid-hand', function
   assert.ok(shuffles >= 5, 'expected several shuffles, saw ' + shuffles);
 });
 
+test('decks: 1, 2, 4, 6 or 8, each a full set of cards, changed only between hands', function () {
+  var g = new BlackjackGame(1000);
+  [1, 2, 4, 8, 6].forEach(function (n) {
+    assert.ok(g.setDecks(n).success);
+    var counts = {};
+    g._shoe.forEach(function (c) { counts[c.r + c.s] = (counts[c.r + c.s] || 0) + 1; });
+    assert.strictEqual(g.getState().shoe, 52 * n);
+    assert.strictEqual(g.getState().shoeSize, 52 * n);
+    assert.strictEqual(Object.keys(counts).length, 52);
+    Object.keys(counts).forEach(function (k) { assert.strictEqual(counts[k], n); });
+  });
+  assert.strictEqual(g.setDecks(3).success, false);
+  g.placeBet(0, 100);
+  g.stack(['10', '9', '10', '8']);
+  g.deal();
+  assert.strictEqual(g.setDecks(1).success, false, 'not in the middle of a hand');
+  assert.strictEqual(g.getState().shoeSize, 312);
+});
+
+test('single deck: shuffled about halfway, and never deals a card that is already out', function () {
+  var seed = 99;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; }
+  var g = new BlackjackGame(10000000, { randomFn: rnd, decks: 1 });
+  assert.strictEqual(g.getState().shoe, 52);
+  var shuffles = 0;
+  for (var n = 0; n < 3000; n++) {
+    g.placeBet(0, 5); g.placeBet(1, 5); g.placeBet(2, 5);
+    var before = g.getState().shoe;
+    var d = g.deal();
+    if (d.shuffled) { shuffles++; assert.ok(before <= 26); } else assert.ok(before > 26);
+    if (g.getPhase() === 'insurance') g.insurance(false);
+    g.peek();
+    var guard = 0;
+    while (g.getPhase() === 'player') {
+      assert.ok(++guard < 200);
+      var o = g.getOptions();
+      if (o.split) g.split();                       // split everything: burns the most cards
+      else if (g.getState().hands[g.getState().active].total < 17) g.hit();
+      else g.stand();
+    }
+    g.playDealer();
+    // one deck: no card can be on the table twice
+    var seen = {};
+    g._hands.forEach(function (h) { h.cards.forEach(function (c) { seen[c.r + c.s] = (seen[c.r + c.s] || 0) + 1; }); });
+    g._dealer.cards.forEach(function (c) { seen[c.r + c.s] = (seen[c.r + c.s] || 0) + 1; });
+    Object.keys(seen).forEach(function (k) { assert.strictEqual(seen[k], 1, k + ' dealt twice in round ' + n); });
+  }
+  assert.ok(shuffles > 500, 'expected frequent shuffles, saw ' + shuffles);
+});
+
 test('money is conserved over thousands of random hands', function () {
   var seed = 12345;
   function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; }

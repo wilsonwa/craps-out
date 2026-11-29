@@ -47,8 +47,12 @@
   min-height: 0;
   min-width: 0;
   margin: 4px;
-  padding: 8px 6px 6px;
-  border-radius: 16px;
+  padding: 8px 6px 10px;
+  /* a half-round table: the dealer's straight edge on top, the players'
+     curve below. --bow is how deep the curve is, as a share of the height;
+     blackjack.js lifts each seat to follow it (liftSeats). */
+  --bow: 30%;
+  border-radius: 18px 18px 50% 50% / 18px 18px var(--bow) var(--bow);
   background: radial-gradient(130% 85% at 50% 30%, var(--felt-1) 0%, var(--felt-2) 52%, var(--felt-3) 100%);
   box-shadow:
     inset 0 0 0 2px rgba(0, 0, 0, 0.35),
@@ -60,9 +64,18 @@
   display: grid;
   gap: 4px;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 0.8fr) auto minmax(0, 1.7fr);
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 2.1fr);
   overflow: hidden;
   touch-action: none;
+}
+/* the gold line printed just inside the rail */
+.bj-felt::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1.5px solid rgba(232, 199, 112, 0.3);
+  border-radius: 12px 12px 50% 50% / 12px 12px var(--bow) var(--bow);
+  pointer-events: none;
 }
 .bj-felt::before {
   content: "";
@@ -77,6 +90,7 @@
 
 /* ----- dealer ----- */
 .bj-dealer {
+  --extra: 37px; /* label above + total below; blackjack.js sizes the cards with it */
   position: relative;
   min-height: 0;
   display: flex;
@@ -93,38 +107,23 @@
   color: var(--gold);
 }
 
-/* ----- the printed rules across the middle ----- */
+/* ----- the printing across the middle, curved like the table ----- */
 .bj-banner {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  padding: 3px 4px 4px;
-  border-top: 1px solid rgba(232, 199, 112, 0.35);
-  border-bottom: 1px solid rgba(232, 199, 112, 0.35);
   text-align: center;
+  min-width: 0;
 }
-.bj-pays {
-  font-family: var(--serif);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gold-hi);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  white-space: nowrap;
-}
-.bj-rule {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--cream-dim);
-  white-space: nowrap;
-}
+.bj-arc { display: block; width: 100%; max-width: 460px; height: auto; max-height: 78px; overflow: visible; }
+.bj-arc text { font-weight: 700; }
+.bj-arc .a1 { font-family: var(--serif); font-size: 21px; letter-spacing: 2.4px; fill: var(--gold-hi); }
+.bj-arc .a2 { font-family: var(--sans); font-size: 9.6px; font-weight: 800; letter-spacing: 1.3px; fill: rgba(247, 239, 216, 0.78); }
+.bj-arc .a3 { font-family: var(--sans); font-size: 9.2px; font-weight: 800; letter-spacing: 1.5px; fill: var(--gold-hi); }
+.bj-arc .band { fill: none; stroke: rgba(8, 5, 3, 0.4); stroke-width: 14; stroke-linecap: round; }
 .bj-msg {
-  margin-top: 3px;
+  margin-top: 2px;
   min-height: 18px;
   font-size: 14px;
   font-weight: 800;
@@ -150,14 +149,13 @@
   grid-template-rows: minmax(0, 1fr) auto;
   justify-items: center;
   gap: 3px;
-  border-radius: 12px;
   cursor: pointer;
 }
-.bj-seat.turn { background: rgba(0, 0, 0, 0.14); }
 .bj-hands {
   width: 100%;
   min-height: 0;
   min-width: 0;
+  border-radius: 12px;
   display: grid;
   justify-content: center;
   align-content: center;
@@ -165,6 +163,7 @@
   align-items: center;
   gap: 4px 3px;
 }
+.bj-seat.turn .bj-hands { background: rgba(0, 0, 0, 0.14); }
 .bj-spot {
   position: relative;
   display: flex;
@@ -173,6 +172,7 @@
   gap: 2px;
   padding-bottom: 1px;
 }
+.bj-spot.turn .bj-ring { border-color: var(--gold-hi); box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 10px rgba(255, 215, 100, 0.6); }
 .bj-ring {
   --chip: 30px;
   width: 50px;
@@ -188,7 +188,7 @@
   text-transform: uppercase;
   color: var(--cream-dim);
 }
-.bj-seat.open .bj-ring { animation: bjPulse 1.8s ease-in-out infinite; }
+.bj-spot.open .bj-ring { animation: bjPulse 1.8s ease-in-out infinite; }
 @keyframes bjPulse {
   0%, 100% { box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(246, 226, 160, 0); }
   50% { box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 0 4px rgba(246, 226, 160, 0.28); }
@@ -339,6 +339,20 @@
 .bj-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; }
 .bj-controls button:disabled:active { transform: none; filter: grayscale(0.7); }
 
+/* ----- deck choice in the menu ----- */
+.bj-decks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bj-decks button {
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--cream);
+  background: linear-gradient(#4a4540, #24201c);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+}
+.bj-decks button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+.bj-decks button:disabled { opacity: 0.4; }
+
 /* ----- insurance prompt ----- */
 .bj-ins-rows { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
 .bj-ins-rows:empty { display: none; }
@@ -379,7 +393,7 @@
       "felt controls";
   }
   .bj .tray { align-self: center; }
-  .bj-felt { grid-template-rows: minmax(0, 0.75fr) auto minmax(0, 1.25fr); }
+  .bj-felt { grid-template-rows: minmax(0, 0.8fr) auto minmax(0, 1.6fr); --bow: 34%; }
   .bj-ctl-row { grid-template-rows: 38px 52px; }
   .bj-ctl-row .ctl { font-size: 9.5px; letter-spacing: 0.02em; padding: 0; }
   .bj-ctl-row .ctl.stand { font-size: 16px; letter-spacing: 0.08em; }
@@ -397,10 +411,11 @@
   }
   .bj .tchip.c10000 { grid-column: span 2; width: calc(var(--cs) * 1.55); height: calc(var(--cs) * 0.95); }
   .bj-ctl-row { grid-template-rows: 34px 46px; }
-  .bj-pays { font-size: 14px; }
-  .bj-rule { font-size: 8px; }
-  .bj-msg { font-size: 13px; margin-top: 1px; }
-  .bj-banner { padding: 2px 4px; }
+  .bj-felt { --bow: 22%; }
+  /* short table: the dealer's total goes beside the cards, not under them */
+  .bj-dealer { --extra: 0px; flex-direction: row; gap: 8px; }
+  .bj-arc { max-height: 52px; }
+  .bj-msg { font-size: 13px; margin-top: 0; }
   .bj-ring { width: 38px; height: 38px; --chip: 24px; font-size: 8px; }
   .bj-who { display: none; }
 }
@@ -409,22 +424,23 @@
    Size tuning
    =================================================================== */
 @media (orientation: portrait) and (max-width: 410px) {
-  .bj-pays { font-size: 15px; }
-  .bj-rule { font-size: 8.5px; letter-spacing: 0.06em; }
   .bj-ctl-row .ctl { font-size: 11px; }
 }
 @media (orientation: portrait) and (max-height: 720px) {
   .bj-ctl-row { grid-template-rows: 34px 46px; }
   .bj-ring { width: 42px; height: 42px; --chip: 26px; }
-  .bj-banner { padding: 2px 4px; }
-  .bj-msg { margin-top: 1px; }
+  .bj-arc { max-height: 56px; }
+  .bj-felt { --bow: 22%; }
+  .bj-dealer { --extra: 0px; flex-direction: row; gap: 8px; }
+  .bj-who { display: none; }
+  .bj-msg { margin-top: 0; }
 }
 /* tablet-sized windows and a folding phone, open */
 @media (min-width: 600px) and (min-height: 600px) {
-  .bj-pays { font-size: 21px; }
-  .bj-rule { font-size: 11px; }
+  .bj-arc { max-width: 560px; max-height: 100px; }
   .bj-msg { font-size: 17px; min-height: 22px; }
   .bj-who { font-size: 11.5px; }
+  .bj-dealer { --extra: 44px; }
   .bj-ring { width: 64px; height: 64px; --chip: 38px; font-size: 11px; }
   .bj-amt { font-size: 14.5px; }
   .bj-tot, .bj-wager { font-size: 14px; padding: 2px 8px; }
@@ -443,5 +459,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bj-card.in, .bj-card.flip, .bj-res, .bj-late, .bj-seat.open .bj-ring { animation: none !important; }
+  .bj-card.in, .bj-card.flip, .bj-res, .bj-late, .bj-spot.open .bj-ring { animation: none !important; }
 }

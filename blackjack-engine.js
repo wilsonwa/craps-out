@@ -1,7 +1,7 @@
 /* =====================================================================
  * Blackjack engine — classic shoe game, no DOM.
  *
- * Rules: 6-deck shoe, blackjack pays 3 to 2, dealer stands on all 17s and
+ * Rules: 1, 2, 4, 6 or 8 decks (6 by default), blackjack pays 3 to 2, dealer stands on all 17s and
  * peeks for blackjack, double on any two cards (also after a split), split
  * any pair of equal value up to 4 hands per seat, split aces get one card
  * each and cannot be re-split, late surrender, insurance pays 2 to 1 (even
@@ -40,6 +40,10 @@
     return { total: total, soft: aces > 0, bust: total > 21 };
   }
 
+  var DECK_CHOICES = [1, 2, 4, 6, 8];
+  /** How far into the cards the cut card sits: hand-held games are cut much shallower than a shoe. */
+  function penetrationFor(decks) { return decks <= 1 ? 0.5 : decks === 2 ? 0.65 : 0.75; }
+
   function toCents(dollars) { return Math.round(dollars * 100); }
   function toDollars(cents) { return cents / 100; }
 
@@ -53,7 +57,7 @@
       seats: options.seats || 3,
       maxHands: options.maxHands || 4,     // per seat, after splits
       minBet: options.minBet || 5,
-      penetration: options.penetration || 0.75,
+      penetration: options.penetration || penetrationFor(options.decks || 6),
     };
     this._random = options.randomFn || Math.random;
     this._initial = toCents(initialBalance);
@@ -82,12 +86,25 @@
   // ------------------------------------------------------------------
   // Shoe
   // ------------------------------------------------------------------
-  BlackjackGame.prototype._newShoe = function () {
+  BlackjackGame.prototype._newShoe = function (midHand) {
     var cards = [], d, s, r, i, j, t;
     for (d = 0; d < this.rules.decks; d++) {
       for (s = 0; s < SUITS.length; s++) {
         for (r = 0; r < RANKS.length; r++) cards.push({ r: RANKS[r], s: SUITS[s] });
       }
+    }
+    var full = cards.length;
+    if (midHand) {
+      // the cards ran out during a hand (possible with one deck and many
+      // splits): shuffle only what is not already on the table
+      var out = {};
+      var note = function (c) { out[c.r + c.s] = (out[c.r + c.s] || 0) + 1; };
+      this._hands.forEach(function (h) { h.cards.forEach(note); });
+      this._dealer.cards.forEach(note);
+      cards = cards.filter(function (c) {
+        if (out[c.r + c.s]) { out[c.r + c.s]--; return false; }
+        return true;
+      });
     }
     for (i = cards.length - 1; i > 0; i--) {
       j = Math.floor(this._random() * (i + 1));
@@ -97,14 +114,27 @@
     var top = this._stacked ? this._shoe.slice(this._shoe.length - this._stacked) : [];
     this._shoe = cards.concat(top);
     // the cut card: once this few cards are left, the next round gets a new shoe
-    this._cut = Math.round(cards.length * (1 - this.rules.penetration));
+    this._cut = Math.round(full * (1 - this.rules.penetration));
   };
 
   BlackjackGame.prototype._draw = function () {
-    if (!this._shoe.length) this._newShoe(); // cannot happen with a normal shoe; never deal from nothing
+    if (!this._shoe.length) this._newShoe(true); // never deal from nothing
     var c = this._shoe.pop();
     if (this._stacked > 0) this._stacked--;
     return { r: c.r, s: c.s, id: ++this._cardId };
+  };
+
+  /** Change the number of decks. Only between hands; the new cards are shuffled at once. */
+  BlackjackGame.prototype.setDecks = function (n) {
+    if (DECK_CHOICES.indexOf(n) === -1) return { success: false, message: 'Choose 1, 2, 4, 6 or 8 decks.' };
+    if (!this._canBet()) return { success: false, message: 'Finish the hand before changing decks.' };
+    if (n === this.rules.decks) return { success: true, decks: n, changed: false };
+    this._clearTable();
+    this.rules.decks = n;
+    this.rules.penetration = penetrationFor(n);
+    this._stacked = 0;
+    this._newShoe();
+    return { success: true, decks: n, changed: true };
   };
 
   /**
@@ -547,4 +577,5 @@
 
   root.BlackjackGame = BlackjackGame;
   root.BlackjackScore = score;
+  root.BlackjackDecks = DECK_CHOICES;
 })(typeof self !== 'undefined' ? self : this);

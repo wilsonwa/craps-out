@@ -167,8 +167,19 @@
         <span id="bj-dtot" class="bj-tot" hidden></span>
       </section>
       <div class="bj-banner">
-        <span class="bj-pays">Blackjack pays 3 to 2</span>
-        <span class="bj-rule">Dealer stands on all 17s &middot; Insurance pays 2 to 1</span>
+        <!-- the printing on the layout, curved like the table edge -->
+        <svg class="bj-arc" viewBox="0 0 400 78" preserveAspectRatio="xMidYMid meet" role="img"
+             aria-label="Blackjack pays 3 to 2. Dealer must stand on all 17s. Insurance pays 2 to 1.">
+          <defs>
+            <path id="bj-arc-1" d="M 14 10 Q 200 52 386 10"/>
+            <path id="bj-arc-2" d="M 34 30 Q 200 68 366 30"/>
+            <path id="bj-arc-3" d="M 62 49 Q 200 80 338 49"/>
+          </defs>
+          <text class="a1" text-anchor="middle"><textPath href="#bj-arc-1" startOffset="50%">BLACKJACK PAYS 3 TO 2</textPath></text>
+          <text class="a2" text-anchor="middle"><textPath href="#bj-arc-2" startOffset="50%">DEALER MUST STAND ON ALL 17s</textPath></text>
+          <path class="band" d="M 62 49 Q 200 80 338 49"/>
+          <text class="a3" text-anchor="middle" dy="3.2"><textPath href="#bj-arc-3" startOffset="50%">INSURANCE PAYS 2 TO 1</textPath></text>
+        </svg>
         <span id="bj-msg" class="bj-msg" aria-live="polite">Place your bets</span>
       </div>
       <section id="bj-seats" class="bj-seats" aria-label="Your hands"></section>
@@ -311,6 +322,16 @@
           <button type="button" id="bj-newgame" class="btn-danger">New Game</button>
         </div>
         <section class="sheet-sec">
+          <h3>Decks <span id="bj-decks-note" class="muted"></span></h3>
+          <div id="bj-decks" class="bj-decks" role="group" aria-label="Number of decks">
+            <button type="button" data-n="1">1</button>
+            <button type="button" data-n="2">2</button>
+            <button type="button" data-n="4">4</button>
+            <button type="button" data-n="6">6</button>
+            <button type="button" data-n="8">8</button>
+          </div>
+        </section>
+        <section class="sheet-sec">
           <h3>Recent hands <span id="bj-stats" class="muted"></span></h3>
           <ol id="bj-log" class="roll-list"></ol>
         </section>
@@ -326,7 +347,7 @@
               <tr><th>Split</th><td>Any two cards of the same value, up to four hands per spot. Split aces get one card each and cannot be split again. 21 after a split is not a blackjack.</td></tr>
               <tr><th>Surrender</th><td>On your first two cards, give up the hand for half the bet (not after a split)</td></tr>
               <tr><th>Insurance</th><td>When the dealer shows an ace: half your bet, pays 2 to 1 if the dealer has blackjack. Even money on your own blackjack.</td></tr>
-              <tr><th>Shoe</th><td>Six decks, shuffled when about a deck and a half is left</td></tr>
+              <tr><th>Decks</th><td id="bj-shoe-rule">Six decks, shuffled when about a quarter of the shoe is left</td></tr>
             </tbody>
           </table>
           <p class="muted small">Tap a betting circle to bet the selected chip, then Deal. Blackjack has its own credit, separate from the craps table.</p>
