@@ -227,6 +227,10 @@
         this.tone(220, t + 0.16, 0.32, 'sawtooth', 0.07, 140);
       } else if (kind === 'tick') {
         this.tone(1200, t, 0.04, 'sine', 0.06);
+      } else if (kind === 'card') {
+        // a card sliding off the shoe and landing
+        this.burst(t, 0.07, 4200, 0.16);
+        this.burst(t + 0.06, 0.03, 900, 0.22);
       } else if (kind === 'fanfare') {
         // da-da-da-DAAA, then a sparkle run
         [[523.25, 0, 0.14], [523.25, 0.16, 0.14], [523.25, 0.32, 0.14], [698.46, 0.5, 0.6],
@@ -333,7 +337,7 @@
     dom.pips = [];
     document.querySelectorAll('[data-pips] b').forEach(function (p) { dom.pips.push({ el: p, n: parseInt(p.dataset.n, 10), hit: false }); });
     dom.tchips = [];
-    document.querySelectorAll('.tchip').forEach(function (t) { dom.tchips.push({ el: t, v: parseInt(t.dataset.v, 10) }); });
+    document.querySelectorAll('#tray .tchip').forEach(function (t) { dom.tchips.push({ el: t, v: parseInt(t.dataset.v, 10) }); });
     dom.puckHome = $('puck-home');
     dom.menu = $('menu');
     dom.allCount = $('all-count');
@@ -1345,7 +1349,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v9 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v10 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1525,7 +1529,7 @@
       if (!e.target.closest || !e.target.closest('.sheet-body')) e.preventDefault();
     });
 
-    document.querySelectorAll('.tchip').forEach(function (t) { t.addEventListener('click', onChip); });
+    document.querySelectorAll('#tray .tchip').forEach(function (t) { t.addEventListener('click', onChip); });
     $('btn-roll').addEventListener('click', doRoll);
     $('btn-repeat').addEventListener('click', onRepeat);
     $('btn-undo').addEventListener('click', onUndo);
@@ -1576,6 +1580,33 @@
     }
 
     render();
+
+    // What the blackjack table (blackjack.js) shares with this one: sound,
+    // the selected chip, the confirm dialog and the viewport fixes.
+    window.CasinoShell = {
+      debug: DEBUG,
+      chips: CHIPS,
+      startBankroll: START_BANKROLL,
+      reduceMotion: reduceMotion,
+      money: money,
+      chipClass: chipClass,
+      chipLabel: chipLabel,
+      play: function (kind) { Sound.play(kind); },
+      soundOn: function () { return ui.sound; },
+      toggleSound: toggleSound,
+      getChip: function () { return ui.chip; },
+      setChip: function (v) {
+        if (CHIPS.indexOf(v) === -1) return;
+        ui.chip = v;
+        try { localStorage.setItem(STORE.chip, String(v)); } catch (err) { /* ignore */ }
+        renderButtons();
+      },
+      confirm: confirmDialog,
+      heal: healViewport,
+      closeMenu: closeMenu,
+      // the craps table was hidden while blackjack was up: redraw and refit it
+      refresh: function () { render(); fitMeters(true); },
+    };
 
     if (DEBUG) {
       window.__craps = {

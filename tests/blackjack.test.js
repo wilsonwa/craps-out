@@ -1,0 +1,513 @@
+/* Blackjack rules tests. Run from the repo root:  node tests/blackjack.test.js */
+'use strict';
+
+var assert = require('node:assert');
+var path = require('node:path');
+
+global.self = global;
+require(path.join(__dirname, '..', 'blackjack-engine.js'));
+
+var BlackjackGame = global.BlackjackGame;
+var score = global.BlackjackScore;
+
+var passed = 0, failed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log('PASS  ' + name);
+  } catch (err) {
+    failed++;
+    console.log('FAIL  ' + name);
+    console.log('      ' + (err && err.stack ? err.stack.split('\n').slice(0, 3).join('\n      ') : err));
+  }
+}
+
+function cards(list) { return list.map(function (r) { return { r: r, s: 'S' }; }); }
+
+/**
+ * One seat, $100 bet, cards in dealing order: player, dealer up, player,
+ * dealer hole, then whatever is drawn afterwards.
+ */
+function start(stack, bets) {
+  var g = new BlackjackGame(1000);
+  bets = bets || [100];
+  bets.forEach(function (b, i) { if (b) assert.ok(g.placeBet(i, b).success); });
+  g.stack(stack);
+  assert.ok(g.deal().success);
+  return g;
+}
+function ready(stack, bets) {
+  var g = start(stack, bets);
+  assert.strictEqual(g.getPhase(), 'peek');
+  g.peek();
+  return g;
+}
+
+// ------------------------------------------------------------------
+test('score: soft and hard totals', function () {
+  assert.deepStrictEqual(score(cards(['A', '6'])), { total: 17, soft: true, bust: false });
+  assert.deepStrictEqual(score(cards(['A', '6', '10'])), { total: 17, soft: false, bust: false });
+  assert.deepStrictEqual(score(cards(['A', 'A', '9'])), { total: 21, soft: true, bust: false });
+  assert.deepStrictEqual(score(cards(['K', 'Q', '2'])), { total: 22, soft: false, bust: true });
+});
+
+test('shoe: six decks, every card present', function () {
+  var g = new BlackjackGame(1000);
+  var st = g.getState();
+  assert.strictEqual(st.shoe, 312);
+  assert.strictEqual(st.shoeSize, 312);
+  var counts = {};
+  g._shoe.forEach(function (c) { counts[c.r + c.s] = (counts[c.r + c.s] || 0) + 1; });
+  assert.strictEqual(Object.keys(counts).length, 52);
+  Object.keys(counts).forEach(function (k) { assert.strictEqual(counts[k], 6); });
+});
+
+test('betting: bets leave the balance, undo and clear give them back', function () {
+  var g = new BlackjackGame(1000);
+  assert.ok(g.placeBet(0, 25).success);
+  assert.ok(g.placeBet(0, 25).success);
+  assert.ok(g.placeBet(2, 100).success);
+  assert.strictEqual(g.getBalance(), 850);
+  assert.deepStrictEqual(g.getState().bets, [50, 0, 100]);
+  assert.strictEqual(g.undoLastBet().refund, 100);
+  assert.strictEqual(g.getBalance(), 950);
+  assert.strictEqual(g.clearBets().refund, 50);
+  assert.strictEqual(g.getBalance(), 1000);
+  assert.strictEqual(g.undoLastBet().success, false);
+});
+
+test('betting: refuses bad amounts, more than the balance, and an empty deal', function () {
+  var g = new BlackjackGame(100);
+  assert.strictEqual(g.placeBet(0, 2.5).success, false);
+  assert.strictEqual(g.placeBet(0, 0).success, false);
+  assert.strictEqual(g.placeBet(0, 3).success, false, 'below the minimum');
+  assert.strictEqual(g.placeBet(5, 25).success, false);
+  assert.strictEqual(g.placeBet(0, 125).success, false);
+  assert.strictEqual(g.deal().success, false);
+  assert.strictEqual(g.getBalance(), 100);
+});
+
+test('deal: two cards each, dealer hole card stays hidden', function () {
+  var g = start(['10', '9', '8', '7']);
+  var st = g.getState();
+  assert.strictEqual(st.hands.length, 1);
+  assert.deepStrictEqual(st.hands[0].cards.map(function (c) { return c.r; }), ['10', '8']);
+  assert.strictEqual(st.dealer.cards[0].r, '9');
+  assert.strictEqual(st.dealer.cards[1].hidden, true);
+  assert.strictEqual(st.dealer.cards[1].r, undefined, 'hole card rank must not leak');
+  assert.strictEqual(st.dealer.total, 9);
+  assert.strictEqual(g.getBalance(), 900);
+});
+
+test('player wins even money on a higher total', function () {
+  var g = ready(['10', '9', '10', '8']); // 20 v 17
+  assert.ok(g.stand().success);
+  assert.strictEqual(g.getPhase(), 'dealer');
+  var r = g.playDealer();
+  assert.strictEqual(r.type, 'settle');
+  assert.strictEqual(g.getState().hands[0].result, 'win');
+  assert.strictEqual(g.getBalance(), 1100);
+  assert.strictEqual(g.getState().roundNet, 100);
+});
+
+test('push returns the bet; lower total loses', function () {
+  var g = ready(['10', '10', '8', '8']); // 18 v 18
+  g.stand(); g.playDealer();
+  assert.strictEqual(g.getState().hands[0].result, 'push');
+  assert.strictEqual(g.getBalance(), 1000);
+
+  g = ready(['10', '10', '7', '9']); // 17 v 19
+  g.stand(); g.playDealer();
+  assert.strictEqual(g.getState().hands[0].result, 'lose');
+  assert.strictEqual(g.getBalance(), 900);
+  assert.strictEqual(g.getState().roundNet, -100);
+});
+
+test('blackjack pays 3 to 2', function () {
+  var g = ready(['A', '9', 'K', '7']);
+  var st = g.getState();
+  assert.strictEqual(st.hands[0].result, 'blackjack');
+  assert.strictEqual(g.getBalance(), 1150);
+  assert.strictEqual(g.getPhase(), 'dealer');
+  g.playDealer();
+  assert.strictEqual(g.getState().dealer.cards.length, 2, 'dealer does not draw with nobody left');
+  assert.strictEqual(g.getState().roundNet, 150);
+});
+
+test('blackjack on a $5 bet pays $7.50', function () {
+  var g = new BlackjackGame(100);
+  g.placeBet(0, 5);
+  g.stack(['A', '9', 'K', '7']);
+  g.deal(); g.peek();
+  assert.strictEqual(g.getBalance(), 107.5);
+});
+
+test('dealer blackjack under a ten: hands lose at once, player blackjack pushes', function () {
+  // p0, p1, dealer up, p0, p1, dealer hole
+  var g = start(['10', 'A', 'K', '9', 'Q', 'A'], [100, 100]);
+  assert.strictEqual(g.getPhase(), 'peek', 'no insurance offer under a ten');
+  var r = g.peek();
+  assert.strictEqual(r.dealerBlackjack, true);
+  var st = g.getState();
+  assert.strictEqual(st.phase, 'done');
+  assert.strictEqual(st.dealer.hidden, false);
+  assert.strictEqual(st.dealer.blackjack, true);
+  assert.strictEqual(st.hands[0].result, 'lose');
+  assert.strictEqual(st.hands[1].result, 'push');
+  assert.strictEqual(g.getBalance(), 900);
+});
+
+test('insurance: offered on an ace, pays 2 to 1 when the dealer has blackjack', function () {
+  var g = start(['10', 'A', '9', 'K']);
+  assert.strictEqual(g.getPhase(), 'insurance');
+  assert.ok(g.insurance(true).success);
+  assert.strictEqual(g.getBalance(), 850);
+  g.peek();
+  var st = g.getState();
+  assert.strictEqual(st.hands[0].result, 'lose');
+  assert.strictEqual(st.hands[0].insuranceResult, 'win');
+  assert.strictEqual(g.getBalance(), 1000, 'insured hand breaks even');
+  assert.strictEqual(st.roundNet, 0);
+});
+
+test('insurance: lost when the dealer has no blackjack, play goes on', function () {
+  var g = start(['10', 'A', '9', '6']);
+  g.insurance(true);
+  var r = g.peek();
+  assert.strictEqual(r.dealerBlackjack, false);
+  assert.strictEqual(g.getPhase(), 'player');
+  assert.strictEqual(g.getState().hands[0].insuranceResult, 'lose');
+  g.stand(); g.playDealer(); // dealer has soft 17 and stands; 19 wins
+  assert.strictEqual(g.getBalance(), 1050);
+});
+
+test('insurance: per-hand choice, and declining costs nothing', function () {
+  var g = start(['10', '9', 'A', '9', '9', 'K'], [100, 100]);
+  g.insurance([false, true]);
+  assert.strictEqual(g.getBalance(), 750);
+  g.peek();
+  var st = g.getState();
+  assert.strictEqual(st.hands[0].insurance, 0);
+  assert.strictEqual(st.hands[1].insuranceResult, 'win');
+  assert.strictEqual(g.getBalance(), 900); // hand 0 lost 100, hand 1 broke even
+});
+
+test('even money: a blackjack against an ace is paid 1 to 1 whatever the dealer has', function () {
+  var g = start(['A', 'A', 'K', 'K']);
+  g.insurance(true);
+  assert.strictEqual(g.getBalance(), 1100);
+  g.peek();
+  assert.strictEqual(g.getState().hands[0].result, 'even');
+  assert.strictEqual(g.getBalance(), 1100);
+
+  g = start(['A', 'A', 'K', '5']);
+  g.insurance(true);
+  g.peek();
+  g.playDealer();
+  assert.strictEqual(g.getBalance(), 1100);
+});
+
+test('blackjack against an ace without even money pushes a dealer blackjack', function () {
+  var g = start(['A', 'A', 'K', 'K']);
+  g.insurance(false);
+  g.peek();
+  assert.strictEqual(g.getState().hands[0].result, 'push');
+  assert.strictEqual(g.getBalance(), 1000);
+});
+
+test('hit: bust loses at once and the dealer does not draw', function () {
+  var g = ready(['10', '6', '6', '10', 'K']);
+  var r = g.hit();
+  assert.strictEqual(r.bust, true);
+  assert.strictEqual(g.getState().hands[0].result, 'bust');
+  assert.strictEqual(g.getPhase(), 'dealer');
+  g.playDealer();
+  assert.strictEqual(g.getState().dealer.cards.length, 2);
+  assert.strictEqual(g.getBalance(), 900);
+});
+
+test('hit to 21 stands automatically', function () {
+  var g = ready(['5', '10', '6', '7', 'K']);
+  g.hit();
+  assert.strictEqual(g.getPhase(), 'dealer');
+  g.playDealer();
+  assert.strictEqual(g.getState().hands[0].result, 'win');
+});
+
+test('dealer draws to 17 and stands on soft 17', function () {
+  var g = ready(['10', '6', '8', '5', '4', '9']); // dealer 6,5 then 4 (15) then 9 -> 24
+  g.stand();
+  g.playDealer();
+  var st = g.getState();
+  assert.strictEqual(st.dealer.cards.length, 4);
+  assert.strictEqual(st.dealer.bust, true);
+  assert.strictEqual(st.hands[0].result, 'win');
+
+  g = ready(['10', '6', '8', 'A', '10']); // dealer soft 17 stands; the 10 is never drawn
+  g.stand();
+  g.playDealer();
+  st = g.getState();
+  assert.strictEqual(st.dealer.cards.length, 2);
+  assert.strictEqual(st.dealer.total, 17);
+  assert.strictEqual(st.hands[0].result, 'win');
+});
+
+test('dealerStep goes one action at a time: reveal, draw, settle', function () {
+  var g = ready(['10', '6', '9', '5', '8']);
+  g.stand();
+  assert.strictEqual(g.dealerStep().type, 'reveal');
+  assert.strictEqual(g.getState().dealer.hidden, false);
+  assert.strictEqual(g.dealerStep().type, 'draw');
+  assert.strictEqual(g.dealerStep().type, 'settle');
+  assert.strictEqual(g.getPhase(), 'done');
+  assert.strictEqual(g.getState().hands[0].result, 'push');
+});
+
+test('double: one card, doubled bet, pays double', function () {
+  var g = ready(['6', '6', '5', '10', '10']); // 11 v 16, draws 10 -> 21
+  var o = g.getOptions();
+  assert.strictEqual(o.double, true);
+  assert.ok(g.double().success);
+  assert.strictEqual(g.getBalance(), 800);
+  assert.strictEqual(g.getPhase(), 'dealer');
+  g.stack(['K']);
+  g.playDealer(); // dealer 16 + K busts
+  assert.strictEqual(g.getBalance(), 1200);
+  assert.strictEqual(g.getState().hands[0].bet, 200);
+});
+
+test('double: refused after a hit and without the credit', function () {
+  var g = ready(['2', '6', '3', '10', '4']);
+  g.hit();
+  assert.strictEqual(g.getOptions().double, false);
+  assert.strictEqual(g.double().success, false);
+
+  g = new BlackjackGame(150);
+  g.placeBet(0, 100);
+  g.stack(['6', '6', '5', '10']);
+  g.deal(); g.peek();
+  assert.strictEqual(g.getOptions().double, false);
+  assert.strictEqual(g.double().success, false);
+  assert.strictEqual(g.getBalance(), 50);
+});
+
+test('split: two hands, a second bet, each played in turn', function () {
+  // 8,8 v 6,10; first hand gets 3 (11), second gets its card when its turn comes
+  var g = ready(['8', '6', '8', '10', '3', '10', 'K', '9']);
+  assert.strictEqual(g.getOptions().split, true);
+  assert.ok(g.split().success);
+  assert.strictEqual(g.getBalance(), 800);
+  var st = g.getState();
+  assert.strictEqual(st.hands.length, 2);
+  assert.strictEqual(st.active, 0);
+  assert.deepStrictEqual(st.hands[0].cards.map(function (c) { return c.r; }), ['8', '3']);
+  assert.strictEqual(st.hands[1].cards.length, 1, 'second hand waits for its card');
+  assert.strictEqual(g.getOptions().surrender, false, 'no surrender after a split');
+  assert.strictEqual(g.getOptions().double, true, 'double after split is allowed');
+
+  g.double();                       // 11 + 10 = 21, $200 on it
+  st = g.getState();
+  assert.strictEqual(st.active, 1);
+  assert.deepStrictEqual(st.hands[1].cards.map(function (c) { return c.r; }), ['8', 'K']);
+  g.stand();                        // 18
+  g.playDealer();                   // dealer 16 + 9 = 25
+  st = g.getState();
+  assert.strictEqual(st.hands[0].result, 'win');
+  assert.strictEqual(st.hands[1].result, 'win');
+  assert.strictEqual(g.getBalance(), 1300);
+  assert.strictEqual(st.roundNet, 300);
+});
+
+test('split: re-split up to four hands, then no more', function () {
+  var g = ready(['8', '6', '8', '10', '8', '8', '8']);
+  g.split();                        // hands: [8,8] [8]
+  assert.strictEqual(g.getOptions().split, true);
+  g.split();                        // [8,8] [8] [8]
+  g.split();                        // [8,8] [8] [8] [8]
+  var st = g.getState();
+  assert.strictEqual(st.hands.length, 4);
+  assert.strictEqual(g.getOptions().split, false);
+  assert.ok(/4 hands/.test(g.getOptions().why.split));
+  assert.strictEqual(g.split().success, false);
+  assert.strictEqual(g.getBalance(), 600);
+});
+
+test('split: any two ten-value cards may be split', function () {
+  var g = ready(['K', '6', '10', '10', '5', '5']);
+  assert.strictEqual(g.getOptions().split, true);
+  g.split();
+  assert.strictEqual(g.getState().hands.length, 2);
+});
+
+test('split aces: one card each, no blackjack bonus, no re-split', function () {
+  var g = ready(['A', '6', 'A', '10', 'K', 'A', '5']);
+  g.split();
+  var st = g.getState();
+  assert.strictEqual(st.phase, 'dealer', 'both aces are finished');
+  assert.deepStrictEqual(st.hands[0].cards.map(function (c) { return c.r; }), ['A', 'K']);
+  assert.deepStrictEqual(st.hands[1].cards.map(function (c) { return c.r; }), ['A', 'A']);
+  assert.strictEqual(st.hands[0].blackjack, false);
+  g.playDealer();                   // dealer 16 + 5 = 21
+  st = g.getState();
+  assert.strictEqual(st.hands[0].result, 'push', '21 from a split is not a blackjack');
+  assert.strictEqual(st.hands[1].result, 'lose');
+  assert.strictEqual(g.getBalance(), 900);
+});
+
+test('split: 21 on a split hand stands by itself and pays even money', function () {
+  var g = ready(['10', '6', '10', '10', 'A', '7', '9']);
+  g.split();                        // first hand 10,A = 21 -> auto, second gets 7
+  var st = g.getState();
+  assert.strictEqual(st.active, 1);
+  assert.strictEqual(st.hands[0].result, null);
+  g.stand();
+  g.playDealer();                   // dealer 16 + 9 busts
+  assert.strictEqual(g.getBalance(), 1200);
+});
+
+test('split: refused without the credit for a second bet', function () {
+  var g = new BlackjackGame(150);
+  g.placeBet(0, 100);
+  g.stack(['8', '6', '8', '10']);
+  g.deal(); g.peek();
+  assert.strictEqual(g.getOptions().split, false);
+  assert.ok(/credit/.test(g.getOptions().why.split));
+});
+
+test('surrender: half the bet back, only on the first two cards', function () {
+  var g = ready(['10', '10', '6', '9']);
+  assert.strictEqual(g.getOptions().surrender, true);
+  assert.ok(g.surrender().success);
+  assert.strictEqual(g.getBalance(), 950);
+  g.playDealer();
+  assert.strictEqual(g.getState().hands[0].result, 'surrender');
+  assert.strictEqual(g.getState().roundNet, -50);
+
+  g = ready(['2', '10', '3', '9', '4']);
+  g.hit();
+  assert.strictEqual(g.getOptions().surrender, false);
+  assert.strictEqual(g.surrender().success, false);
+});
+
+test('three seats play left to right against one dealer hand', function () {
+  // p0 p1 p2 d | p0 p1 p2 d
+  var g = start(['10', '9', '5', '7', '10', '9', '6', '10', '10'], [100, 50, 25]);
+  g.peek();
+  var st = g.getState();
+  assert.strictEqual(st.hands.length, 3);
+  assert.strictEqual(st.active, 0);
+  g.stand();                        // 20
+  assert.strictEqual(g.getState().active, 1);
+  g.stand();                        // 18
+  assert.strictEqual(g.getState().active, 2);
+  g.hit();                          // 11 + 10 = 21
+  g.playDealer();                   // dealer 17
+  st = g.getState();
+  assert.deepStrictEqual(st.hands.map(function (h) { return h.result; }), ['win', 'win', 'win']);
+  assert.strictEqual(g.getBalance(), 1000 + 175);
+});
+
+test('a skipped seat is not dealt in', function () {
+  var g = start(['10', '9', '7', '10', '8', '10'], [100, 0, 100]);
+  var st = g.getState();
+  assert.deepStrictEqual(st.hands.map(function (h) { return h.seat; }), [0, 2]);
+});
+
+test('after a round: cards stay up, the next bet clears them, repeat restores the bets', function () {
+  var g = ready(['10', '9', '10', '8']);
+  g.stand(); g.playDealer();
+  assert.strictEqual(g.getPhase(), 'done');
+  assert.strictEqual(g.getState().hands.length, 1);
+  assert.ok(g.repeatBets().success);
+  assert.strictEqual(g.getPhase(), 'betting');
+  assert.strictEqual(g.getState().hands.length, 0);
+  assert.deepStrictEqual(g.getState().bets, [100, 0, 0]);
+  assert.strictEqual(g.repeatBets().success, false, 'not on top of bets already down');
+});
+
+test('no actions out of turn', function () {
+  var g = new BlackjackGame(1000);
+  assert.strictEqual(g.hit().success, false);
+  assert.strictEqual(g.stand().success, false);
+  assert.strictEqual(g.dealerStep().success, false);
+  assert.strictEqual(g.insurance(true).success, false);
+  g.placeBet(0, 100);
+  g.stack(['10', '9', '10', '8']);
+  g.deal();
+  assert.strictEqual(g.placeBet(0, 25).success, false);
+  assert.strictEqual(g.clearBets().success, false);
+  assert.strictEqual(g.hit().success, false, 'not before the peek');
+});
+
+test('shoe is reshuffled once the cut card is reached, never mid-hand', function () {
+  var g = new BlackjackGame(100000);
+  var shuffles = 0, rounds = 0;
+  while (rounds < 400) {
+    g.placeBet(0, 5); g.placeBet(1, 5); g.placeBet(2, 5);
+    var before = g.getState().shoe;
+    var d = g.deal();
+    if (d.shuffled) { shuffles++; assert.ok(before <= 78, 'shuffled early at ' + before); }
+    else assert.ok(before > 78, 'played past the cut card at ' + before);
+    if (g.getPhase() === 'insurance') g.insurance(false);
+    g.peek();
+    while (g.getPhase() === 'player') g.stand();
+    g.playDealer();
+    assert.strictEqual(g.getPhase(), 'done');
+    rounds++;
+  }
+  assert.ok(shuffles >= 5, 'expected several shuffles, saw ' + shuffles);
+});
+
+test('money is conserved over thousands of random hands', function () {
+  var seed = 12345;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; }
+  var g = new BlackjackGame(1000000, { randomFn: rnd });
+  var expected = 1000000;
+  for (var n = 0; n < 5000; n++) {
+    var seats = 1 + Math.floor(rnd() * 3);
+    for (var s = 0; s < seats; s++) g.placeBet(s, 5 * (1 + Math.floor(rnd() * 20)));
+    g.deal();
+    if (g.getPhase() === 'insurance') g.insurance(rnd() < 0.5);
+    g.peek();
+    var guard = 0;
+    while (g.getPhase() === 'player') {
+      assert.ok(++guard < 200, 'player phase never ended');
+      var o = g.getOptions(), x = rnd();
+      if (o.split && x < 0.6) g.split();
+      else if (o.double && x < 0.7) g.double();
+      else if (o.surrender && x < 0.75) g.surrender();
+      else if (g.getState().hands[g.getState().active].total < 15) g.hit();
+      else g.stand();
+    }
+    g.playDealer();
+    var st = g.getState();
+    assert.strictEqual(st.phase, 'done');
+    expected += st.roundNet;
+    assert.strictEqual(Math.round(g.getBalance() * 100), Math.round(expected * 100), 'balance drifted in round ' + n);
+    // every hand has an outcome, and the pay matches it
+    st.hands.forEach(function (h) {
+      assert.ok(h.result, 'hand without a result');
+      var want = { win: h.bet * 2, push: h.bet, lose: 0, bust: 0, surrender: h.bet / 2, blackjack: h.bet * 2.5, even: h.bet * 2 }[h.result];
+      assert.strictEqual(h.payout, want, h.result + ' paid ' + h.payout + ' on ' + h.bet);
+    });
+    var perSeat = {};
+    st.hands.forEach(function (h) { perSeat[h.seat] = (perSeat[h.seat] || 0) + 1; });
+    Object.keys(perSeat).forEach(function (k) { assert.ok(perSeat[k] <= 4); });
+  }
+});
+
+test('reset restores the starting bankroll and an empty table', function () {
+  var g = ready(['10', '9', '10', '8']);
+  g.stand(); g.playDealer();
+  g.reset();
+  var st = g.getState();
+  assert.strictEqual(st.balance, 1000);
+  assert.strictEqual(st.phase, 'betting');
+  assert.strictEqual(st.hands.length, 0);
+  assert.strictEqual(st.lastBets, null);
+  assert.strictEqual(st.shoe, 312);
+});
+
+console.log('\n' + passed + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);

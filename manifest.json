@@ -1,7 +1,7 @@
 {
   "name": "Craps",
   "short_name": "Craps",
-  "description": "Bubble craps table — plays offline",
+  "description": "Bubble craps and blackjack tables — plays offline",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Craps</title>
-  <meta name="description" content="Bubble craps table for iPhone, playable offline.">
+  <title>Craps &amp; Blackjack</title>
+  <meta name="description" content="Bubble craps and blackjack tables for iPhone, playable offline.">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="blackjack.css">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -147,6 +148,60 @@
     </section>
   </div>
 
+  <!-- ===== Blackjack table (blackjack.js); the craps table above is hidden while it is up ===== -->
+  <div id="bj" class="bj" hidden>
+    <header class="meters" aria-label="Meters">
+      <div class="meter m-credit"><span class="m-lbl">Credit</span><span id="bj-credit" class="m-val">$50,000.00</span></div>
+      <div class="meter m-bet"><span class="m-lbl">Bet</span><span id="bj-bet" class="m-val">$0</span></div>
+      <div class="meter m-win"><span class="m-lbl">Win</span><span id="bj-win" class="m-val" aria-live="polite">&mdash;</span></div>
+      <div class="meter m-point"><span class="m-lbl">Shoe</span><span id="bj-shoe" class="m-val">312</span></div>
+      <button id="bj-menu-btn" class="menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <main id="bj-felt" class="bj-felt" aria-label="Blackjack table">
+      <section class="bj-dealer" aria-label="Dealer">
+        <span class="bj-who">Dealer</span>
+        <div id="bj-dcards" class="bj-cards"></div>
+        <span id="bj-dtot" class="bj-tot" hidden></span>
+      </section>
+      <div class="bj-banner">
+        <span class="bj-pays">Blackjack pays 3 to 2</span>
+        <span class="bj-rule">Dealer stands on all 17s &middot; Insurance pays 2 to 1</span>
+        <span id="bj-msg" class="bj-msg" aria-live="polite">Place your bets</span>
+      </div>
+      <section id="bj-seats" class="bj-seats" aria-label="Your hands"></section>
+      <div class="toasts" id="bj-toasts" aria-live="polite"></div>
+    </main>
+
+    <section id="bj-tray" class="tray" aria-label="Chips">
+      <button class="tchip c5" data-v="5" type="button" aria-label="5 dollar chip"><b>5</b></button>
+      <button class="tchip c25" data-v="25" type="button" aria-label="25 dollar chip"><b>25</b></button>
+      <button class="tchip c100" data-v="100" type="button" aria-label="100 dollar chip"><b>100</b></button>
+      <button class="tchip c500" data-v="500" type="button" aria-label="500 dollar chip"><b>500</b></button>
+      <button class="tchip c1000" data-v="1000" type="button" aria-label="1,000 dollar chip"><b>1K</b></button>
+      <button class="tchip c5000" data-v="5000" type="button" aria-label="5,000 dollar chip"><b>5K</b></button>
+      <button class="tchip c10000" data-v="10000" type="button" aria-label="10,000 dollar plaque"><b>10K</b><b aria-hidden="true">10K</b></button>
+    </section>
+
+    <section class="bj-controls" aria-label="Controls">
+      <div id="bj-bet-ctl" class="bj-ctl-row bet">
+        <button id="bj-repeat" class="ctl" type="button">Repeat</button>
+        <button id="bj-undo" class="ctl" type="button">Undo</button>
+        <button id="bj-clear" class="ctl" type="button">Clear</button>
+        <button id="bj-deal" class="roll" type="button">Deal</button>
+      </div>
+      <div id="bj-play-ctl" class="bj-ctl-row play" hidden>
+        <button id="bj-surrender" class="ctl" type="button">Surrender</button>
+        <button id="bj-split" class="ctl" type="button">Split</button>
+        <button id="bj-double" class="ctl" type="button">Double</button>
+        <button id="bj-stand" class="ctl stand" type="button">Stand</button>
+        <button id="bj-hit" class="roll" type="button">Hit</button>
+      </div>
+    </section>
+  </div>
+
   <!-- ===== Overlays ===== -->
   <div id="fx" class="fx" aria-hidden="true"></div>
 
@@ -187,6 +242,7 @@
         <button type="button" id="menu-close" class="sheet-close" aria-label="Close menu">&times;</button>
       </div>
       <div class="sheet-body" id="sheet-body">
+        <button type="button" id="btn-to-bj" class="btn-pri game-switch">Play Blackjack</button>
         <div class="sheet-actions">
           <button type="button" id="btn-sound" class="btn-sec" aria-pressed="true">Sound: On</button>
           <button type="button" id="btn-newgame" class="btn-danger">New Game</button>
@@ -230,8 +286,59 @@
     </div>
   </div>
 
+  <div id="bj-ins" class="modal" role="dialog" aria-modal="true" aria-labelledby="bj-ins-title" hidden>
+    <div class="card">
+      <h2 id="bj-ins-title">Insurance?</h2>
+      <p id="bj-ins-sub" class="card-sub"></p>
+      <div id="bj-ins-rows" class="bj-ins-rows"></div>
+      <div class="dlg-btns">
+        <button type="button" id="bj-ins-no" class="btn-sec">No Insurance</button>
+        <button type="button" id="bj-ins-yes" class="btn-pri">Insure</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bj-menu" class="sheet-wrap" role="dialog" aria-modal="true" aria-label="Blackjack menu" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>Blackjack</h2>
+        <button type="button" id="bj-menu-close" class="sheet-close" aria-label="Close menu">&times;</button>
+      </div>
+      <div class="sheet-body" id="bj-sheet-body">
+        <button type="button" id="btn-to-craps" class="btn-pri game-switch">Play Craps</button>
+        <div class="sheet-actions">
+          <button type="button" id="bj-sound" class="btn-sec" aria-pressed="true">Sound: On</button>
+          <button type="button" id="bj-newgame" class="btn-danger">New Game</button>
+        </div>
+        <section class="sheet-sec">
+          <h3>Recent hands <span id="bj-stats" class="muted"></span></h3>
+          <ol id="bj-log" class="roll-list"></ol>
+        </section>
+        <section class="sheet-sec">
+          <h3>Rules</h3>
+          <table class="pay-table">
+            <tbody>
+              <tr><th>Blackjack</th><td>An ace and a ten-value card on the deal pays 3 to 2</td></tr>
+              <tr><th>Win</th><td>1 to 1 &middot; a tie is a push and the bet comes back</td></tr>
+              <tr><th>Dealer</th><td>Draws to 16, stands on all 17s, and checks for blackjack under an ace or a ten</td></tr>
+              <tr><th>Hands</th><td>Play one, two or three hands at once. They are played left to right.</td></tr>
+              <tr><th>Double</th><td>Any first two cards, also after a split: double the bet, take one card</td></tr>
+              <tr><th>Split</th><td>Any two cards of the same value, up to four hands per spot. Split aces get one card each and cannot be split again. 21 after a split is not a blackjack.</td></tr>
+              <tr><th>Surrender</th><td>On your first two cards, give up the hand for half the bet (not after a split)</td></tr>
+              <tr><th>Insurance</th><td>When the dealer shows an ace: half your bet, pays 2 to 1 if the dealer has blackjack. Even money on your own blackjack.</td></tr>
+              <tr><th>Shoe</th><td>Six decks, shuffled when about a deck and a half is left</td></tr>
+            </tbody>
+          </table>
+          <p class="muted small">Tap a betting circle to bet the selected chip, then Deal. Blackjack has its own credit, separate from the craps table.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <script src="craps-engine.js"></script>
   <script src="app.js"></script>
+  <script src="blackjack-engine.js"></script>
+  <script src="blackjack.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('service-worker.js').catch(function () {});

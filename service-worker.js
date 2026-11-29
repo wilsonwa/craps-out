@@ -1,10 +1,13 @@
-const CACHE = 'craps-v9-bubble';
+const CACHE = 'craps-v10-blackjack';
 const ASSETS = [
   '.',
   'index.html',
   'styles.css',
   'craps-engine.js',
   'app.js',
+  'blackjack.css',
+  'blackjack-engine.js',
+  'blackjack.js',
   'manifest.json',
   'icons/icon.svg',
   'icons/icon-192.png',
