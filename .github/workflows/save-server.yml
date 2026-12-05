@@ -1,0 +1,41 @@
+# Tests the save server (server/).
+#
+# Deploying is not done here: Cloudflare Workers Builds (the Worker's own Git
+# connection in the Cloudflare dashboard) deploys server/ on every push to
+# main. See docs/save-server.md. This workflow only checks the code, and
+# needs no secrets.
+name: Save server tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/save-server.yml'
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/save-server.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The tests use only Node built-ins (no npm install needed). On Node 24
+      # they also run every query against real SQLite (node:sqlite).
+      - name: Tests
+        run: npm test

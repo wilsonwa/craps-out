@@ -1,0 +1,32 @@
+# Cloudflare Worker for game saves. Deployed by Cloudflare Workers Builds
+# (the Worker's Git connection, root directory "server") on every push to main.
+# See docs/save-server.md.
+
+# Must be exactly the Worker name shown in the Cloudflare dashboard,
+# or Workers Builds refuses to deploy.
+name = "craps-out"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# D1 database "craps-saves", created once in the Cloudflare dashboard
+# (docs/save-server.md step 3). Paste its ID into database_id and remove the
+# "# ". The worker creates its table itself on first use; no migration step.
+#
+# (Left commented out, wrangler tries to create the database itself on deploy.
+# That only works if the Workers Builds token has D1 Edit, which the default
+# build token does not.)
+[[d1_databases]]
+binding = "DB"
+database_name = "craps-saves"
+database_id = "6da26ac9-4e80-438b-ab95-bbfb42a9ed86"
+
+# Limits POST /v1/link (code guessing) to 10 tries per IP per minute.
+# The worker still runs if this binding is missing.
+[[ratelimits]]
+name = "LINK_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60

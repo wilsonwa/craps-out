@@ -1,0 +1,13 @@
+{
+  "name": "craps-save-server",
+  "private": true,
+  "type": "module",
+  "description": "Save server for the craps/blackjack PWA (Cloudflare Worker + D1)",
+  "scripts": {
+    "test": "node --test test/worker.test.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  }
+}
