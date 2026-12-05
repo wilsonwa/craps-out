@@ -1,4 +1,4 @@
-const CACHE = 'craps-v18-sync';
+const CACHE = 'craps-v19-sync';
 const ASSETS = [
   '.',
   'index.html',
@@ -17,7 +17,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  // cache: 'reload' skips the browser's HTTP cache (GitHub Pages sends max-age=600)
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -50,7 +51,15 @@ self.addEventListener('fetch', e => {
     caches.match(e.request, { ignoreSearch: true })
       .then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined));
 
-  const network = fetch(e.request).then(resp => {
+  // no-cache: always ask GitHub Pages (a cheap 304 when nothing changed), so a
+  // new version is never held back by the 10-minute HTTP cache. A navigation
+  // request cannot be copied with options, so fetch its URL instead.
+  const fresh = e.request.mode === 'navigate'
+    ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(e.request, { cache: 'no-cache' });
+  const network = fresh.then(resp => {
+    // e.g. /craps-out -> /craps-out/: a followed redirect cannot answer a navigation
+    if (resp.redirected && e.request.mode === 'navigate') return Response.redirect(resp.url, 302);
     if (resp && resp.ok && resp.type === 'basic') {
       const copy = resp.clone();
       e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}));
