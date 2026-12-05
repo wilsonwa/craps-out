@@ -1,0 +1,164 @@
+# Builds the iPhone app on a GitHub-hosted Mac.
+#
+# Every push to main: runs the rules tests, wraps the web app with Capacitor
+# and compiles it. Until the signing secrets below exist, it stops at a
+# simulator build, which proves the app compiles. Once they exist, it signs
+# the app and uploads it to TestFlight instead.
+#
+# Repository secrets (Settings > Secrets and variables > Actions), see docs/ios.md:
+#   APPLE_TEAM_ID           10-character team ID
+#   IOS_DIST_P12            Apple Distribution certificate + key, .p12, base64
+#   IOS_DIST_P12_PASSWORD   password of that .p12
+#   IOS_PROFILE             App Store provisioning profile, base64
+#   ASC_KEY_ID              App Store Connect API key ID
+#   ASC_ISSUER_ID           App Store Connect issuer ID
+#   ASC_KEY_P8              the API key's .p8 file, base64
+name: iOS app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SIGN: ${{ secrets.IOS_DIST_P12 != '' && secrets.IOS_PROFILE != '' && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Rules tests
+        run: npm test
+
+      - name: Generate the Xcode project
+        run: |
+          npm run build:web
+          npx cap add ios
+          bash scripts/ios-setup.sh
+          npx cap sync ios
+          if [ -d ios/App/App.xcworkspace ]; then
+            echo "XC_SRC=-workspace ios/App/App.xcworkspace" >> "$GITHUB_ENV"
+          else
+            echo "XC_SRC=-project ios/App/App.xcodeproj" >> "$GITHUB_ENV"
+          fi
+          echo "BUNDLE_ID=$(node -p "require('./capacitor.config.json').appId")" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+
+      - name: Simulator build (no signing yet)
+        if: env.SIGN != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild $XC_SRC -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            build | (command -v xcbeautify >/dev/null && xcbeautify --renderer github-actions || cat)
+          echo "::notice title=iOS::Compiled for the simulator. Add the signing secrets (docs/ios.md) to upload to TestFlight."
+
+      - name: Install the signing certificate and profile
+        if: env.SIGN == 'true'
+        env:
+          P12: ${{ secrets.IOS_DIST_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PW=$(openssl rand -base64 24)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PW" "$KC" >/dev/null
+          security list-keychain -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/dist.p12"
+
+          echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist")
+          APPID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
+          if [ "$APPID" != "$TEAM_ID.$BUNDLE_ID" ]; then
+            echo "::error title=Signing::The profile is for $APPID, but the app is $TEAM_ID.$BUNDLE_ID. Make an App Store profile for $BUNDLE_ID."
+            exit 1
+          fi
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$RUNNER_TEMP/app.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          echo "PROFILE_NAME=$NAME" >> "$GITHUB_ENV"
+
+          # manual signing on the app target only (packages must stay unsigned)
+          gem list -i xcodeproj >/dev/null || gem install xcodeproj --no-document
+          PROFILE_NAME="$NAME" ruby -rxcodeproj -e '
+            p = Xcodeproj::Project.open("ios/App/App.xcodeproj")
+            t = p.targets.find { |x| x.name == "App" }
+            t.build_configurations.each do |c|
+              s = c.build_settings
+              s.keys.grep(/^CODE_SIGN_IDENTITY\[/).each { |k| s.delete(k) }
+              s["CODE_SIGN_STYLE"] = "Manual"
+              s["DEVELOPMENT_TEAM"] = ENV["TEAM_ID"]
+              s["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+              s["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PROFILE_NAME"]
+            end
+            p.save'
+
+      - name: Archive
+        if: env.SIGN == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild $XC_SRC -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive | (command -v xcbeautify >/dev/null && xcbeautify --renderer github-actions || cat)
+
+      - name: Export and upload to TestFlight
+        if: env.SIGN == 'true'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
+
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          echo "$ASC_KEY_P8" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          xcrun altool --upload-app -t ios -f "$(ls "$RUNNER_TEMP"/export/*.ipa)" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo "::notice title=TestFlight::Uploaded version $APP_VERSION ($BUILD_NUMBER). It shows in TestFlight once Apple has processed it."
+
+      - name: Clean up signing files
+        if: always() && env.SIGN == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -rf "$HOME/.appstoreconnect" "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/profile.plist"

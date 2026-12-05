@@ -1,0 +1,9 @@
+node_modules/
+www/
+# the Xcode project is generated on the Mac build machine (see .github/workflows/ios.yml)
+ios/
+*.p12
+*.p8
+*.mobileprovision
+*.cer
+*.certSigningRequest
