@@ -1415,6 +1415,42 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
 .pay-table th, .pay-table td { text-align: left; vertical-align: top; padding: 5px 4px; border-bottom: 1px solid rgba(217, 180, 91, 0.12); }
 .pay-table th { width: 38%; color: var(--gold-hi); font-weight: 700; }
 .pay-table td { color: var(--cream); }
+/* ----- Save & sync (both menus) ----- */
+.save-status { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--cream); }
+.save-sync[hidden] { display: none; }
+.save-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.save-lbl { font-size: 13px; font-weight: 700; color: var(--cream-dim); }
+.save-row .save-lbl { flex: 1; min-width: 0; }
+.save-lbl-in { display: block; margin: 2px 0 4px; }
+.save-code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gold-hi);
+  -webkit-user-select: all;
+  user-select: all;
+}
+.save-row .btn-sec { min-height: 38px; padding: 0 14px; flex: none; }
+.save-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(217, 180, 91, 0.6);
+  background: #120c08;
+  color: var(--cream);
+  font: 800 16px/1 ui-monospace, Menlo, Consolas, monospace; /* 16px: no zoom on focus in iOS */
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.save-input::placeholder { color: rgba(247, 239, 216, 0.3); }
+.save-input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.save-sec .small { margin: 0; }
+
 .diag {
   margin: 10px 0 0;
   font-size: 10px;

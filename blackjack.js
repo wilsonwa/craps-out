@@ -11,6 +11,9 @@
 
   // app.js publishes CasinoShell from its own boot, so these are filled in by init()
   var shell = null, money = null, game = null;
+  // Saved games (save.js). Optional: without it the table simply starts fresh.
+  var Save = window.CasinoSave || null;
+  function saveSoon() { if (Save) Save.touch(); }
 
   var SEATS = 3;
   var DEAL_GAP = 170;     // ms between cards coming off the shoe
@@ -41,6 +44,7 @@
     plays: { n: 0, ok: 0 },
     quiz: { n: 0, ok: 0, guess: 0 },
     advice: null,     // the book play waiting on the coach prompt
+    resume: false,    // a restored hand waits for the table to be shown before it carries on
     log: [],
     fit: {},
   };
@@ -224,6 +228,7 @@
     renderMessage(st);
     renderControls(st);
     fitTable(st);
+    saveSoon(); // every action ends in a render; save.js skips it when nothing changed
     return wait;
   }
 
@@ -763,6 +768,7 @@
   function setCoach(on) {
     ui.coach = !!on;
     try { localStorage.setItem(STORE_COACH, ui.coach ? '1' : '0'); } catch (e) { /* ignore */ }
+    saveSoon();
     render();
     renderMenu();
   }
@@ -771,6 +777,7 @@
     ui.count = mode;
     if (mode === 'quiz') ui.quiz.guess = game.getCount().running;
     try { localStorage.setItem(STORE_COUNT, mode); } catch (e) { /* ignore */ }
+    saveSoon();
     render();
     renderMenu();
   }
@@ -815,6 +822,7 @@
   // ===================================================================
   function openMenu() {
     renderMenu();
+    if (Save) Save.refreshPanels();
     setText($('bj-diag'), shell.diag());
     $('bj-menu').hidden = false;
     $('bj-sheet-body').scrollTop = 0;
@@ -873,6 +881,7 @@
     var r = game.setDecks(n);
     if (!r.success) { toast(r.message, 'warn'); return; }
     try { localStorage.setItem(STORE_DECKS, String(n)); } catch (e) { /* ignore */ }
+    saveSoon();
     if (r.changed) {
       shell.play('card');
       ui.seen = {}; ui.stamped = {}; ui.holeBack = 0;
@@ -900,8 +909,67 @@
     ui.stamped = {};
     ui.holeBack = 0;
     ui.log = [];
+    ui.resume = false;
     render();
+    if (Save) Save.save();
     toast('New game — ' + money(game.getBalance()) + ' credit.', 'good');
+  }
+
+  // ===================================================================
+  // Saved games
+  // ===================================================================
+  /** Restore a saved table. Cards already on it are shown as they lie, not dealt in again. */
+  function restoreTable(snap) {
+    if (!snap || !game.restore(snap)) return false;
+    var st = game.getState();
+    ui.seen = {}; ui.stamped = {}; ui.holeBack = 0;
+    st.hands.forEach(function (h) {
+      h.cards.forEach(function (c) { ui.seen[c.id] = 1; });
+      if (h.result) ui.stamped[h.cards[0].id] = 1;
+    });
+    st.dealer.cards.forEach(function (c) { ui.seen[c.id] = 1; if (c.hidden) ui.holeBack = c.id; });
+    // a hand in progress carries on (insurance offer, peek, dealer) once the table is in view
+    ui.resume = game.inRound();
+    return true;
+  }
+
+  /** Carry on a restored hand, or just unlock the table. */
+  function resume() {
+    if (!ui.resume) return;
+    ui.resume = false;
+    ui.busy = false;
+    proceed(render());
+  }
+
+  /** Whether a save from elsewhere may replace the table right now. */
+  function canApply() {
+    // not while cards move or the dealer plays; the insurance offer may be replaced
+    return !ui.busy || (!$('bj-ins').hidden && game.getPhase() === 'insurance');
+  }
+
+  /** A newer save arrived from another device while this page is open. */
+  function applySaved(snap, prefs) {
+    if (prefs) {
+      if (typeof prefs.coach === 'boolean') ui.coach = prefs.coach;
+      if (prefs.count === 'off' || prefs.count === 'show' || prefs.count === 'quiz') ui.count = prefs.count;
+    }
+    if (snap) {
+      ui.timers.forEach(clearTimeout);
+      ui.timers = [];
+      ui.ins = null;
+      ui.advice = null;
+      $('bj-ins').hidden = true;
+      $('bj-coach').hidden = true;
+      $('bj-quiz').hidden = true;
+      ui.busy = false;
+      if (restoreTable(snap)) {
+        if (ui.count === 'quiz') ui.quiz.guess = game.getCount().running;
+        if (visible()) { resume(); return; }
+      }
+    }
+    if (visible()) render();
+    else renderControls();
+    if (!$('bj-menu').hidden) renderMenu();
   }
 
   // ===================================================================
@@ -915,8 +983,12 @@
     dom.root.hidden = !bj;
     try { localStorage.setItem(STORE_GAME, bj ? 'bj' : 'craps'); } catch (e) { /* ignore */ }
     shell.heal();
-    if (bj) { ui.fit = {}; render(); }
-    else shell.refresh();
+    if (bj) {
+      ui.fit = {};
+      if (ui.resume) resume();
+      else render();
+    } else shell.refresh();
+    saveSoon();
   }
 
   // ===================================================================
@@ -926,8 +998,10 @@
     shell = window.CasinoShell;
     if (!shell || typeof BlackjackGame === 'undefined') return;
     money = shell.money;
-    var decks = 6;
-    try { decks = parseInt(localStorage.getItem(STORE_DECKS), 10); } catch (e) { /* ignore */ }
+    var decks = Save ? Save.pref('decks') : undefined;
+    if (typeof decks !== 'number') {
+      try { decks = parseInt(localStorage.getItem(STORE_DECKS), 10); } catch (e) { /* ignore */ }
+    }
     if ((window.BlackjackDecks || []).indexOf(decks) === -1) decks = 6;
     game = new BlackjackGame(shell.startBankroll, { seats: SEATS, decks: decks });
     dom.root = $('bj');
@@ -936,8 +1010,10 @@
     dom.win = $('bj-win');
     dom.shoe = $('bj-shoe');
     try {
-      ui.coach = localStorage.getItem(STORE_COACH) === '1';
-      var cm = localStorage.getItem(STORE_COUNT);
+      var sc = Save ? Save.pref('coach') : undefined;
+      ui.coach = typeof sc === 'boolean' ? sc : localStorage.getItem(STORE_COACH) === '1';
+      var cm = Save ? Save.pref('count') : undefined;
+      if (cm !== 'off' && cm !== 'show' && cm !== 'quiz') cm = localStorage.getItem(STORE_COUNT);
       if (cm === 'show' || cm === 'quiz') ui.count = cm;
     } catch (e) { /* ignore */ }
     dom.hudCoach = $('bj-hud-coach');
@@ -1047,8 +1123,26 @@
     window.addEventListener('resize', onViewportChange);
     window.addEventListener('orientationchange', onViewportChange);
 
-    var last = null;
-    try { last = localStorage.getItem(STORE_GAME); } catch (e) { /* ignore */ }
+    if (Save) {
+      restoreTable(Save.section('bj'));
+      if (ui.count === 'quiz') ui.quiz.guess = game.getCount().running;
+      Save.register('bj', {
+        snapshot: function () { return game.snapshot(); },
+        prefs: function () {
+          return { game: visible() ? 'bj' : 'craps', decks: game.rules.decks, coach: ui.coach, count: ui.count };
+        },
+        canApply: canApply,
+        apply: applySaved,
+        toast: toast,
+        visible: visible,
+      });
+      Save.mountPanel($('bj-save-panel'), { toast: toast, confirm: shell.confirm, close: closeMenu });
+    }
+
+    var last = Save ? Save.pref('game') : undefined;
+    if (last !== 'bj' && last !== 'craps') {
+      try { last = localStorage.getItem(STORE_GAME); } catch (e) { /* ignore */ }
+    }
     if (last === 'bj') show('bj');
 
     if (shell.debug) {

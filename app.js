@@ -88,11 +88,19 @@
   var landscapeMQ = window.matchMedia ? window.matchMedia('(orientation: landscape)') : null;
   var reduceMotion = window.matchMedia ?window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
+  // Saved games (save.js). Optional: without it the tables simply start fresh.
+  var Save = window.CasinoSave || null;
+  function saveSoon() { if (Save) Save.touch(); }
+
+  // preferences: the save first, then the older one-key-per-setting store
   try {
-    var s = localStorage.getItem(STORE.sound);
-    if (s === '0') ui.sound = false;
-    var c = parseInt(localStorage.getItem(STORE.chip), 10);
+    var savedSound = Save ? Save.pref('sound') : undefined;
+    var savedChip = Save ? Save.pref('chip') : undefined;
+    if (typeof savedSound === 'boolean') ui.sound = savedSound;
+    else if (localStorage.getItem(STORE.sound) === '0') ui.sound = false;
+    var c = CHIPS.indexOf(savedChip) !== -1 ? savedChip : parseInt(localStorage.getItem(STORE.chip), 10);
     if (CHIPS.indexOf(c) !== -1) ui.chip = c;
+    ui.millionDone = (Save && Save.pref('million') === true) || localStorage.getItem(STORE.million) === '1';
   } catch (e) { /* storage unavailable */ }
 
   // ===================================================================
@@ -762,7 +770,7 @@
     return c / 100;
   }
 
-  function logRoll(res) {
+  function logRoll(res, n) {
     var items = [];
     res.resolved.wins.forEach(function (w) {
       var t = name(w.betType, w.point) + ' +' + money(w.profit);
@@ -773,20 +781,19 @@
     res.resolved.losses.forEach(function (l) { items.push({ c: 'l', t: name(l.betType, l.point) + ' ' + money(-l.amount) }); });
     res.resolved.pushes.forEach(function (p) { items.push({ c: '', t: name(p.betType, p.point) + (p.returned ? ' returned' : ' push') }); });
     res.returned.forEach(function (r) { items.push({ c: '', t: name(r.betType) + ' returned ' + money(r.amount) }); });
-    ui.log.unshift({ n: game.getGameState().totalRolls, dice: res.dice, cap: caption(res)[0], net: res.net, items: items });
+    ui.log.unshift({ n: n || game.getGameState().totalRolls, dice: res.dice, cap: caption(res)[0], net: res.net, items: items });
     if (ui.log.length > 200) ui.log.length = 200;
   }
 
   // ===================================================================
   // Easter egg: first time credit hits $1,000,000 — balloons + confetti, once ever
   // ===================================================================
-  function millionDone() {
-    try { return localStorage.getItem(STORE.million) === '1'; } catch (e) { return !!ui.millionDone; }
-  }
+  function millionDone() { return !!ui.millionDone; }
   function checkMillion() {
-    if (game.getBalance() < MILLION || ui.millionDone || millionDone()) return;
+    if (game.getBalance() < MILLION || millionDone()) return;
     ui.millionDone = true;
     try { localStorage.setItem(STORE.million, '1'); } catch (e) { /* ignore */ }
+    saveSoon();
     celebrate();
   }
 
@@ -1326,6 +1333,7 @@
     var v = parseInt(e.currentTarget.dataset.v, 10);
     ui.chip = v;
     try { localStorage.setItem(STORE.chip, String(v)); } catch (err) { /* ignore */ }
+    saveSoon();
     Sound.play('chip');
     renderButtons();
   }
@@ -1337,6 +1345,7 @@
     closePopover();
     renderMenu();
     renderDiag();
+    if (Save) Save.refreshPanels();
     $('menu').hidden = false;
     $('sheet-body').scrollTop = 0;
   }
@@ -1349,7 +1358,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v16 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v17 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1421,6 +1430,7 @@
   function toggleSound(e) {
     ui.sound = !ui.sound;
     try { localStorage.setItem(STORE.sound, ui.sound ? '1' : '0'); } catch (err) { /* ignore */ }
+    saveSoon();
     Sound.unlock(e);
     Sound.play('tick');
     renderMenu();
@@ -1453,7 +1463,67 @@
     dom.win.textContent = '—';
     dom.win.className = 'm-val';
     render();
+    if (Save) Save.save();
     toast('New game — ' + money(game.getBalance()) + ' credit.', 'good');
+  }
+
+  // ===================================================================
+  // Saved games
+  // ===================================================================
+  /** Redraw what the table shows of past rolls (dice, strip, roll log) from the engine's history. */
+  function showHistory() {
+    var hist = game.getHistory();
+    var total = game.getGameState().totalRolls;
+    ui.log = [];
+    $('roll-strip').innerHTML = '';
+    hist.forEach(function (h, i) {
+      var rs = h.resolved || { wins: [], losses: [], pushes: [] };
+      var c = 0;
+      rs.wins.forEach(function (w) { c += cents(w.profit || 0); });
+      rs.losses.forEach(function (l) { c -= cents(l.amount); });
+      logRoll({ dice: h.dice, outcome: h.outcome, resolved: rs, returned: [], net: c / 100 }, total - (hist.length - 1 - i));
+      if (i >= hist.length - 18) pushStrip(h.dice);
+    });
+    $('roll-strip').querySelectorAll('.new').forEach(function (n) { n.classList.remove('new'); });
+    var last = hist[hist.length - 1];
+    if (last) {
+      setDie(0, last.dice.die1, false);
+      setDie(1, last.dice.die2, false);
+      $('dice-total').textContent = last.dice.sum;
+      var cap = caption({ dice: last.dice, outcome: last.outcome });
+      $('dice-caption').textContent = cap[0];
+      $('dice-caption').className = 'caption ' + cap[1];
+    } else {
+      $('dice-total').textContent = '–';
+      $('dice-caption').textContent = 'Place your bets';
+      $('dice-caption').className = 'caption';
+    }
+    dom.win.textContent = '—';
+    dom.win.className = 'm-val';
+  }
+
+  /** Put a saved table back. Returns true if the snapshot was usable. */
+  function restoreTable(snap) {
+    if (!snap || !game.restore(snap)) return false;
+    showHistory();
+    return true;
+  }
+
+  /** A newer save arrived from another device while this page is open. */
+  function applySaved(snap, prefs) {
+    if (prefs) {
+      if (CHIPS.indexOf(prefs.chip) !== -1) ui.chip = prefs.chip;
+      if (typeof prefs.sound === 'boolean') ui.sound = prefs.sound;
+      if (prefs.million === true) ui.millionDone = true;
+    }
+    if (snap) {
+      if (ui.gesture) endGesture();
+      closePopover();
+      ui.offers = [];
+      if (ui.odds) { ui.odds = null; $('odds').hidden = true; }
+      restoreTable(snap);
+    }
+    render();
   }
 
   // ===================================================================
@@ -1583,7 +1653,13 @@
       else if (landscapeMQ.addListener) landscapeMQ.addListener(onViewportChange);
     }
 
+    if (Save) restoreTable(Save.section('craps'));
     render();
+
+    // Every change to the table is saved (debounced in save.js). Restoring emits none of these.
+    ['bet-placed', 'dice-rolled', 'bet-removed', 'bets-cleared', 'bet-toggled', 'game-reset'].forEach(function (ev) {
+      game.on(ev, saveSoon);
+    });
 
     // What the blackjack table (blackjack.js) shares with this one: sound,
     // the selected chip, the confirm dialog and the viewport fixes.
@@ -1603,6 +1679,7 @@
         if (CHIPS.indexOf(v) === -1) return;
         ui.chip = v;
         try { localStorage.setItem(STORE.chip, String(v)); } catch (err) { /* ignore */ }
+        saveSoon();
         renderButtons();
       },
       confirm: confirmDialog,
@@ -1612,6 +1689,18 @@
       // the craps table was hidden while blackjack was up: redraw and refit it
       refresh: function () { render(); fitMeters(true); },
     };
+
+    if (Save) {
+      Save.register('craps', {
+        snapshot: function () { return game.snapshot(); },
+        prefs: function () { return { chip: ui.chip, sound: ui.sound, million: millionDone() }; },
+        canApply: function () { return !ui.rolling; },
+        apply: applySaved,
+        toast: toast,
+        visible: function () { return !$('app').hidden; },
+      });
+      Save.mountPanel($('save-panel'), { toast: toast, confirm: confirmDialog, close: closeMenu });
+    }
 
     if (DEBUG) {
       window.__craps = {
@@ -1628,7 +1717,7 @@
         roll: doRoll,
         isRolling: function () { return ui.rolling; },
         celebrate: celebrate,
-        resetMillion: function () { ui.millionDone = false; try { localStorage.removeItem(STORE.million); } catch (e) { /* ignore */ } },
+        resetMillion: function () { ui.millionDone = false; try { localStorage.removeItem(STORE.million); } catch (e) { /* ignore */ } saveSoon(); },
         selectChip: function (v) { if (CHIPS.indexOf(v) !== -1) { ui.chip = v; renderButtons(); } },
       };
     }

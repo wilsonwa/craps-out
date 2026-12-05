@@ -1444,5 +1444,173 @@
     });
   };
 
+  // ------------------------------------------------------------------
+  // Save / resume
+  // ------------------------------------------------------------------
+
+  var SNAPSHOT_VERSION = 1;
+  var SNAPSHOT_HISTORY = 50;          // rolls kept in a snapshot
+  var SNAPSHOT_DETAIL_BUDGET = 24000; // chars of per-roll bet detail kept (newest first)
+
+  var KNOWN_TYPES = {};
+  Object.keys(BetType).forEach(function (k) { KNOWN_TYPES[BetType[k]] = true; });
+  var KNOWN_OUTCOMES = {};
+  Object.keys(Outcome).forEach(function (k) { KNOWN_OUTCOMES[Outcome[k]] = true; });
+  var BONUS_NEED = { 'small': C.SMALL_NUMBERS, 'tall': C.TALL_NUMBERS, 'all': C.ALL_NUMBERS };
+
+  function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function isNum(v) { return typeof v === 'number' && Number.isFinite(v) && v >= 0; }
+  function isInt(v) { return isNum(v) && Math.floor(v) === v; }
+  function isPointNum(v) { return C.POINT_NUMBERS.indexOf(v) !== -1; }
+  function copyJSON(v) { return JSON.parse(JSON.stringify(v)); }
+
+  /** Which point values a wager of this type may carry. */
+  function validBetPoint(type, point) {
+    if (type === BetType.COME || type === BetType.DONT_COME) return point === null || isPointNum(point);
+    if (type === BetType.COME_ODDS || type === BetType.DONT_COME_ODDS) return isPointNum(point);
+    return point === null;
+  }
+
+  function validBetRef(r) {
+    return isObj(r) && KNOWN_TYPES[r.betType] === true && isNum(r.amount) && r.amount > 0 &&
+      (r.point === null || isPointNum(r.point));
+  }
+
+  function validWager(type, w) {
+    if (!isObj(w) || !isNum(w.amount) || w.amount <= 0) return false;
+    if (!validBetPoint(type, w.point)) return false;
+    if (typeof w.working !== 'boolean' || typeof w.fresh !== 'boolean') return false;
+    var pool = BONUS_NEED[type];
+    if (pool) {
+      if (!Array.isArray(w.need) || w.need.length > pool.length) return false;
+      for (var i = 0; i < w.need.length; i++) {
+        if (pool.indexOf(w.need[i]) === -1 || w.need.indexOf(w.need[i]) !== i) return false;
+      }
+    } else if (w.need !== undefined) return false;
+    return true;
+  }
+
+  function validDice(d) {
+    return isObj(d) && isInt(d.die1) && isInt(d.die2) && d.die1 >= 1 && d.die1 <= 6 &&
+      d.die2 >= 1 && d.die2 <= 6 && d.sum === d.die1 + d.die2;
+  }
+
+  function validRecord(r) {
+    if (!isObj(r) || !validDice(r.dice) || r.sum !== r.dice.sum) return false;
+    if (KNOWN_OUTCOMES[r.outcome] !== true) return false;
+    if (r.phase !== Phase.COME_OUT && r.phase !== Phase.POINT) return false;
+    if (r.timestamp !== undefined && !isNum(r.timestamp)) return false;
+    if (r.resolved !== undefined) {
+      if (!isObj(r.resolved)) return false;
+      var ok = ['wins', 'losses', 'pushes'].every(function (k) {
+        var a = r.resolved[k];
+        return Array.isArray(a) && a.every(function (x) { return isObj(x) && KNOWN_TYPES[x.betType] === true && isNum(x.amount); });
+      });
+      if (!ok) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Everything needed to carry on exactly where the game is: a plain,
+   * JSON-safe object. Keeps the last SNAPSHOT_HISTORY rolls.
+   */
+  CrapsGame.prototype.snapshot = function () {
+    var s = this._state;
+    var hist = s.history.slice(Math.max(0, s.history.length - SNAPSHOT_HISTORY)).map(copyJSON);
+    // per-roll bet detail can be large; keep it for the newest rolls only
+    var budget = SNAPSHOT_DETAIL_BUDGET;
+    for (var i = hist.length - 1; i >= 0; i--) {
+      if (!hist[i].resolved) continue;
+      var len = JSON.stringify(hist[i].resolved).length;
+      if (len > budget) { budget = 0; delete hist[i].resolved; } else budget -= len;
+    }
+    var bets = [];
+    this._bets._bets.forEach(function (arr, type) {
+      if (!arr.length) return;
+      bets.push([type, arr.map(function (b) {
+        var w = { amount: b.amount, point: b.point == null ? null : b.point, working: b.working !== false, fresh: !!b.fresh };
+        if (b.need) w.need = b.need.slice();
+        return w;
+      })]);
+    });
+    return {
+      v: SNAPSHOT_VERSION,
+      initialBalance: this._initialBalance,
+      state: {
+        phase: s.phase, point: s.point, balance: s.balance,
+        totalRolls: s.totalRolls, rollsSinceSeven: s.rollsSinceSeven,
+        winsCount: s.winsCount, lossesCount: s.lossesCount,
+        totalWagered: s.totalWagered, totalWon: s.totalWon, totalLost: s.totalLost,
+        history: hist,
+      },
+      bets: bets,
+      betLog: this._betLog.map(function (b) { return { betType: b.betType, amount: b.amount, point: b.point == null ? null : b.point }; }),
+      lastRoundBets: this._lastRoundBets.map(function (b) { return { betType: b.betType, amount: b.amount, point: b.point == null ? null : b.point }; }),
+    };
+  };
+
+  /**
+   * Resume from snapshot(). Validates everything first: on anything invalid it
+   * returns false and leaves the game untouched. Emits no events.
+   */
+  CrapsGame.prototype.restore = function (snap) {
+    try {
+      if (!isObj(snap) || snap.v !== SNAPSHOT_VERSION) return false;
+      if (!isNum(snap.initialBalance)) return false;
+      var st = snap.state;
+      if (!isObj(st)) return false;
+      if (st.phase === Phase.COME_OUT) { if (st.point !== null) return false; }
+      else if (st.phase === Phase.POINT) { if (!isPointNum(st.point)) return false; }
+      else return false;
+      if (!isNum(st.balance) || !isNum(st.totalWagered) || !isNum(st.totalWon) || !isNum(st.totalLost)) return false;
+      if (!isInt(st.totalRolls) || !isInt(st.rollsSinceSeven) || !isInt(st.winsCount) || !isInt(st.lossesCount)) return false;
+      if (!Array.isArray(st.history) || st.history.length > GameState.HISTORY_LIMIT || !st.history.every(validRecord)) return false;
+
+      if (!Array.isArray(snap.bets)) return false;
+      var seen = {};
+      for (var i = 0; i < snap.bets.length; i++) {
+        var pair = snap.bets[i];
+        if (!Array.isArray(pair) || pair.length !== 2) return false;
+        var type = pair[0], list = pair[1];
+        if (KNOWN_TYPES[type] !== true || seen[type]) return false;
+        seen[type] = true;
+        if (!Array.isArray(list) || !list.length) return false;
+        if (!list.every(function (w) { return validWager(type, w); })) return false;
+      }
+      if (!Array.isArray(snap.betLog) || !snap.betLog.every(validBetRef)) return false;
+      if (!Array.isArray(snap.lastRoundBets) || !snap.lastRoundBets.every(validBetRef)) return false;
+    } catch (e) {
+      return false;
+    }
+
+    // valid: apply
+    var map = new Map();
+    snap.bets.forEach(function (pair) {
+      map.set(pair[0], pair[1].map(function (w) {
+        var b = { amount: w.amount, point: w.point, working: w.working, fresh: w.fresh };
+        if (w.need) b.need = w.need.slice();
+        return b;
+      }));
+    });
+    var history = st.history.map(function (r) { return Object.freeze(copyJSON(r)); });
+    this._initialBalance = round2(snap.initialBalance);
+    this._bets._bets = map;
+    this._state = new GameState({
+      phase: st.phase, point: st.point, balance: st.balance,
+      totalRolls: st.totalRolls, rollsSinceSeven: st.rollsSinceSeven,
+      winsCount: st.winsCount, lossesCount: st.lossesCount,
+      totalWagered: st.totalWagered, totalWon: st.totalWon, totalLost: st.totalLost,
+      history: history,
+    });
+    this._betLog = snap.betLog.map(function (b) { return { betType: b.betType, amount: b.amount, point: b.point }; });
+    this._lastRoundBets = snap.lastRoundBets.map(function (b) { return { betType: b.betType, amount: b.amount, point: b.point }; });
+    var last = history[history.length - 1];
+    this._dice._lastRoll = last ? { die1: last.dice.die1, die2: last.dice.die2, sum: last.dice.sum } : null;
+    return true;
+  };
+
+  CrapsGame.SNAPSHOT_VERSION = SNAPSHOT_VERSION;
+
   root.CrapsGame = CrapsGame;
 })(typeof self !== 'undefined' ? self : this);

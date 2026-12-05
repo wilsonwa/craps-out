@@ -600,6 +600,160 @@
     this._fresh();
   };
 
+  // ------------------------------------------------------------------
+  // Save / resume
+  // ------------------------------------------------------------------
+  var SNAPSHOT_VERSION = 1;
+  var PHASES = ['betting', 'insurance', 'peek', 'player', 'dealer', 'done'];
+  var RESULTS = ['win', 'lose', 'bust', 'push', 'blackjack', 'surrender', 'even'];
+  var CARD_RE = /^(10|[2-9AJQK])([SHDC])$/;
+
+  function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function isCount(v) { return typeof v === 'number' && Number.isInteger(v) && v >= 0; }
+  function isBool(v) { return typeof v === 'boolean'; }
+  function isCard(c) {
+    return isObj(c) && RANKS.indexOf(c.r) !== -1 && SUITS.indexOf(c.s) !== -1 && isCount(c.id) && c.id > 0;
+  }
+  function copyCard(c) { return { r: c.r, s: c.s, id: c.id }; }
+
+  /**
+   * Everything needed to carry on exactly where the game is, mid-round
+   * included (shoe order, hole card, the count): a plain, JSON-safe object.
+   * Money is in cents; the shoe is listed bottom first ('10H', 'AS', ...).
+   */
+  BlackjackGame.prototype.snapshot = function () {
+    return {
+      v: SNAPSHOT_VERSION,
+      rules: {
+        decks: this.rules.decks, seats: this.rules.seats, maxHands: this.rules.maxHands,
+        minBet: this.rules.minBet, penetration: this.rules.penetration,
+      },
+      initial: this._initial,
+      balance: this._balance,
+      phase: this._phase,
+      bets: this._bets.slice(),
+      betLog: this._betLog.map(function (b) { return { seat: b.seat, cents: b.cents }; }),
+      lastBets: this._lastBets ? this._lastBets.slice() : null,
+      hands: this._hands.map(function (h) {
+        return {
+          seat: h.seat, cards: h.cards.map(copyCard), bet: h.bet, insurance: h.insurance,
+          insuranceResult: h.insuranceResult, doubled: h.doubled, fromSplit: h.fromSplit,
+          splitAces: h.splitAces, done: h.done, blackjack: h.blackjack, result: h.result, payout: h.payout,
+        };
+      }),
+      dealer: { cards: this._dealer.cards.map(copyCard), hidden: !!this._dealer.hidden },
+      active: this._active,
+      roundNet: this._roundNet,
+      rounds: this._rounds,
+      wagered: this._wagered || 0,
+      returned: this._returned || 0,
+      shoe: this._shoe.map(function (c) { return c.r + c.s; }),
+      cut: this._cut,
+      cardId: this._cardId,
+      countBase: this._countBase,
+      stacked: this._stacked,
+    };
+  };
+
+  function validSnapshot(snap, seats) {
+    if (!isObj(snap) || snap.v !== SNAPSHOT_VERSION) return false;
+    var r = snap.rules;
+    if (!isObj(r) || DECK_CHOICES.indexOf(r.decks) === -1 || r.seats !== seats) return false;
+    if (!isCount(r.maxHands) || r.maxHands < 1 || r.maxHands > 8) return false;
+    if (!isCount(r.minBet) || r.minBet < 1) return false;
+    if (typeof r.penetration !== 'number' || !(r.penetration > 0 && r.penetration < 1)) return false;
+    if (!isCount(snap.initial) || !isCount(snap.balance)) return false;
+    if (PHASES.indexOf(snap.phase) === -1) return false;
+    if (!Array.isArray(snap.bets) || snap.bets.length !== seats || !snap.bets.every(isCount)) return false;
+    if (!Array.isArray(snap.betLog) || !snap.betLog.every(function (b) {
+      return isObj(b) && isCount(b.seat) && b.seat < seats && isCount(b.cents) && b.cents > 0;
+    })) return false;
+    if (snap.lastBets !== null && (!Array.isArray(snap.lastBets) || snap.lastBets.length !== seats || !snap.lastBets.every(isCount))) return false;
+    if (!Array.isArray(snap.hands) || snap.hands.length > seats * r.maxHands) return false;
+    var maxId = 0;
+    var cardsOk = function (list) {
+      return Array.isArray(list) && list.every(function (c) {
+        if (!isCard(c)) return false;
+        if (c.id > maxId) maxId = c.id;
+        return true;
+      });
+    };
+    var handsOk = snap.hands.every(function (h) {
+      return isObj(h) && isCount(h.seat) && h.seat < seats && cardsOk(h.cards) && h.cards.length >= 1 &&
+        isCount(h.bet) && h.bet > 0 && isCount(h.insurance) && isCount(h.payout) &&
+        (h.insuranceResult === null || h.insuranceResult === 'win' || h.insuranceResult === 'lose') &&
+        (h.result === null || RESULTS.indexOf(h.result) !== -1) &&
+        isBool(h.doubled) && isBool(h.fromSplit) && isBool(h.splitAces) && isBool(h.done) && isBool(h.blackjack);
+    });
+    if (!handsOk) return false;
+    var d = snap.dealer;
+    if (!isObj(d) || !cardsOk(d.cards) || !isBool(d.hidden)) return false;
+    if (typeof snap.active !== 'number' || !Number.isInteger(snap.active) || snap.active < -1 || snap.active >= snap.hands.length) return false;
+    if (typeof snap.roundNet !== 'number' || !Number.isInteger(snap.roundNet)) return false;
+    if (!isCount(snap.rounds) || !isCount(snap.wagered) || !isCount(snap.returned)) return false;
+    if (!Array.isArray(snap.shoe) || !snap.shoe.every(function (c) { return typeof c === 'string' && CARD_RE.test(c); })) return false;
+    if (!isCount(snap.cut) || !isCount(snap.cardId) || snap.cardId < maxId) return false;
+    if (typeof snap.countBase !== 'number' || !Number.isInteger(snap.countBase)) return false;
+    if (!isCount(snap.stacked) || snap.stacked > snap.shoe.length) return false;
+    if (snap.shoe.length > r.decks * 52 + snap.stacked) return false;
+
+    // the table must match the phase
+    var inRound = snap.phase !== 'betting' && snap.phase !== 'done';
+    if (snap.phase === 'betting') {
+      if (snap.hands.length || d.cards.length) return false;
+    } else {
+      if (!snap.hands.length || d.cards.length < 2) return false;
+    }
+    if (inRound && snap.phase !== 'dealer' && !d.hidden) return false;
+    if (snap.phase === 'player') {
+      var act = snap.hands[snap.active];
+      if (!act || act.done) return false;
+    } else if (snap.active !== -1) return false;
+    if (inRound && snap.bets.some(function (b) { return b > 0; })) return false;
+    return true;
+  }
+
+  /**
+   * Resume from snapshot(). Validates everything first: on anything invalid
+   * it returns false and leaves the game untouched.
+   */
+  BlackjackGame.prototype.restore = function (snap) {
+    var ok;
+    try { ok = validSnapshot(snap, this.rules.seats); } catch (e) { ok = false; }
+    if (!ok) return false;
+    this.rules.decks = snap.rules.decks;
+    this.rules.maxHands = snap.rules.maxHands;
+    this.rules.minBet = snap.rules.minBet;
+    this.rules.penetration = snap.rules.penetration;
+    this._initial = snap.initial;
+    this._balance = snap.balance;
+    this._phase = snap.phase;
+    this._bets = snap.bets.slice();
+    this._betLog = snap.betLog.map(function (b) { return { seat: b.seat, cents: b.cents }; });
+    this._lastBets = snap.lastBets ? snap.lastBets.slice() : null;
+    this._hands = snap.hands.map(function (h) {
+      return {
+        seat: h.seat, cards: h.cards.map(copyCard), bet: h.bet, insurance: h.insurance,
+        insuranceResult: h.insuranceResult, doubled: h.doubled, fromSplit: h.fromSplit,
+        splitAces: h.splitAces, done: h.done, blackjack: h.blackjack, result: h.result, payout: h.payout,
+      };
+    });
+    this._dealer = { cards: snap.dealer.cards.map(copyCard), hidden: snap.dealer.hidden };
+    this._active = snap.active;
+    this._roundNet = snap.roundNet;
+    this._rounds = snap.rounds;
+    this._wagered = snap.wagered;
+    this._returned = snap.returned;
+    this._shoe = snap.shoe.map(function (c) { var m = CARD_RE.exec(c); return { r: m[1], s: m[2] }; });
+    this._cut = snap.cut;
+    this._cardId = snap.cardId;
+    this._countBase = snap.countBase;
+    this._stacked = snap.stacked;
+    return true;
+  };
+
+  BlackjackGame.SNAPSHOT_VERSION = SNAPSHOT_VERSION;
+
   // ==================================================================
   // Basic strategy
   // ==================================================================

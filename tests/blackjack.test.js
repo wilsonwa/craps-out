@@ -765,5 +765,171 @@ test('reset restores the starting bankroll and an empty table', function () {
   assert.strictEqual(st.shoe, 312);
 });
 
+// ------------------------------------------------------------------
+// Snapshot / restore
+// ------------------------------------------------------------------
+function viaJSON(x) { return JSON.parse(JSON.stringify(x)); }
+function seeded(seed) {
+  return function () { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
+}
+/** A fresh game restored from g's snapshot (through JSON, as a save would be). */
+function twin(g) {
+  var t = new BlackjackGame(1, { randomFn: seeded(1) });
+  assert.strictEqual(t.restore(viaJSON(g.snapshot())), true);
+  return t;
+}
+function same(a, b) {
+  assert.deepStrictEqual(b.getState(), a.getState());
+  assert.deepStrictEqual(b.getOptions(), a.getOptions());
+  assert.strictEqual(JSON.stringify(b.snapshot()), JSON.stringify(a.snapshot()));
+}
+/** Simple fixed play to the end of the round. */
+function playOut(g) {
+  if (g.getPhase() === 'insurance') g.insurance(false);
+  if (g.getPhase() === 'peek') g.peek();
+  var guard = 0;
+  while (g.getPhase() === 'player') {
+    assert.ok(++guard < 100);
+    var st = g.getState();
+    if (st.hands[st.active].total < 17) g.hit(); else g.stand();
+  }
+  g.playDealer();
+}
+function rounds(a, b, n) {
+  for (var i = 0; i < n; i++) {
+    [a, b].forEach(function (g) {
+      g.placeBet(0, 25); g.placeBet(2, 10);
+      assert.ok(g.deal().success);
+      playOut(g);
+    });
+    same(a, b);
+  }
+}
+
+test('snapshot: JSON-safe and complete', function () {
+  var g = new BlackjackGame(1000, { randomFn: seeded(7), decks: 2 });
+  g.placeBet(0, 25); g.deal(); playOut(g);
+  g.placeBet(1, 10);
+  var snap = g.snapshot();
+  assert.deepStrictEqual(viaJSON(snap), snap);
+  assert.strictEqual(snap.v, 1);
+  assert.strictEqual(snap.rules.decks, 2);
+  assert.strictEqual(snap.shoe.length, g.getState().shoe);
+  assert.ok(/^(10|[2-9AJQK])[SHDC]$/.test(snap.shoe[0]));
+  assert.deepStrictEqual(snap.bets, [0, 1000, 0]);
+  assert.deepStrictEqual(snap.lastBets, [2500, 0, 0]);
+});
+
+test('snapshot round trip in betting: same shoe, same play, same results', function () {
+  var a = new BlackjackGame(1000, { randomFn: seeded(3) });
+  a.placeBet(0, 25); a.deal(); playOut(a);
+  a.placeBet(0, 50); a.placeBet(1, 25);           // bets waiting for the deal (and the old cards cleared)
+  var b = twin(a);
+  same(a, b);
+  assert.deepStrictEqual(b.undoLastBet(), a.undoLastBet());
+  assert.deepStrictEqual(b.getCount(), a.getCount());
+  [a, b].forEach(function (g) { assert.ok(g.deal().success); playOut(g); });
+  same(a, b);
+  rounds(a, b, 5);
+});
+
+test('snapshot round trip at the insurance offer, hole card included', function () {
+  var a = start(['10', '7', 'A', '9', '8', 'K'], [100, 0, 50]);
+  // seat 0: 10,9; seat 2: 7,8; dealer A up, K in the hole
+  assert.strictEqual(a.getPhase(), 'insurance');
+  var b = twin(a);
+  same(a, b);
+  assert.strictEqual(b.getState().dealer.cards[1].hidden, true);
+  [a, b].forEach(function (g) { assert.ok(g.insurance([true, false]).success); });
+  same(a, b);
+  [a, b].forEach(function (g) { g.peek(); });
+  same(a, b);
+  assert.strictEqual(b.getPhase(), 'done');
+  rounds(a, b, 3);
+});
+
+test('snapshot round trip after a split, mid-hand', function () {
+  var a = ready(['8', '6', '8', '10', '3', '10', 'K', '9', '7']);
+  assert.ok(a.split().success);
+  assert.strictEqual(a.getPhase(), 'player');
+  assert.strictEqual(a.getState().active, 0);
+  var b = twin(a);
+  same(a, b);
+  assert.strictEqual(b.getOptions().double, true);
+  [a, b].forEach(function (g) { assert.ok(g.double().success); });   // 8,3 + 10 = 21
+  same(a, b);
+  var c = twin(b);                                                     // again, on the second hand
+  [a, b, c].forEach(function (g) { assert.ok(g.stand().success); });
+  same(a, b); same(a, c);
+  assert.strictEqual(c.getPhase(), 'dealer');
+  [a, b, c].forEach(function (g) { g.dealerStep(); });                // reveal
+  var d = twin(c);                                                     // mid dealer play
+  [a, b, c, d].forEach(function (g) { g.playDealer(); });
+  same(a, b); same(a, c); same(a, d);
+  assert.strictEqual(d.getPhase(), 'done');
+  rounds(a, d, 3);
+});
+
+test('snapshot round trip when the round is done', function () {
+  var a = new BlackjackGame(1000, { randomFn: seeded(11), decks: 1 });
+  a.placeBet(0, 20); a.placeBet(1, 20); a.deal(); playOut(a);
+  assert.strictEqual(a.getPhase(), 'done');
+  var b = twin(a);
+  same(a, b);
+  assert.deepStrictEqual(b.repeatBets(), a.repeatBets());
+  same(a, b);
+  [a, b].forEach(function (g) { g.deal(); playOut(g); });
+  same(a, b);
+});
+
+test('restore rejects invalid snapshots and leaves the game untouched', function () {
+  var src = ready(['8', '6', '8', '10', '3', '10', 'K', '9']);
+  src.split();
+  var good = src.snapshot();
+  var g = new BlackjackGame(500, { randomFn: seeded(5) });
+  g.placeBet(1, 25);
+  var before = JSON.stringify(g.snapshot());
+  var bad = [
+    null, 'x', [], {},
+    function (s) { s.v = 2; },
+    function (s) { s.balance = -100; },
+    function (s) { s.balance = 10.5; },
+    function (s) { s.balance = NaN; },
+    function (s) { s.phase = 'lunch'; },
+    function (s) { s.rules.decks = 3; },
+    function (s) { s.rules.seats = 5; },
+    function (s) { s.rules.penetration = 1.5; },
+    function (s) { s.bets = [0, 0]; },
+    function (s) { s.bets[1] = -5; },
+    function (s) { s.lastBets = 'no'; },
+    function (s) { s.hands[0].cards[0].r = '1'; },
+    function (s) { s.hands[0].cards[0].s = 'X'; },
+    function (s) { s.hands[0].cards = 'AS'; },
+    function (s) { s.hands[0].result = 'jackpot'; },
+    function (s) { s.hands[0].bet = 0; },
+    function (s) { s.hands[0].seat = 9; },
+    function (s) { s.hands[0].done = 'no'; },
+    function (s) { s.dealer = { cards: [], hidden: true }; },
+    function (s) { s.dealer.hidden = false; },             // hole card face up while the player decides
+    function (s) { s.active = 5; },
+    function (s) { s.active = -1; },                       // player phase with no active hand
+    function (s) { s.shoe.push('11Z'); },
+    function (s) { s.shoe = {}; },
+    function (s) { s.cardId = 1; },
+    function (s) { s.countBase = 0.5; },
+    function (s) { s.stacked = 9999; },
+    function (s) { s.phase = 'betting'; s.active = -1; },  // cards still on the table
+    function (s) { s.bets[0] = 500; },                     // a bet waiting during a round
+  ];
+  bad.forEach(function (m, i) {
+    var s;
+    if (typeof m === 'function') { s = viaJSON(good); m(s); } else s = m;
+    assert.strictEqual(g.restore(s), false, 'bad snapshot #' + i + ' was accepted');
+    assert.strictEqual(JSON.stringify(g.snapshot()), before, 'bad snapshot #' + i + ' changed the game');
+  });
+  assert.strictEqual(g.restore(viaJSON(good)), true);
+  assert.strictEqual(g.getPhase(), 'player');
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

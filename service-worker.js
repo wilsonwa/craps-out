@@ -1,8 +1,10 @@
-const CACHE = 'craps-v16-blackjack';
+const CACHE = 'craps-v17-saves';
 const ASSETS = [
   '.',
   'index.html',
   'styles.css',
+  'save-config.js',
+  'save.js',
   'craps-engine.js',
   'app.js',
   'blackjack.css',
@@ -32,7 +34,9 @@ self.addEventListener('activate', e => {
 // if the network has not answered within NET_WAIT_MS (weak signal), show the
 // saved copy at once and let the download finish in the background, where it
 // refreshes the cache for the next launch. Offline falls back to the cache.
-// Only same-origin app files are cached; tests/ is never cached.
+// Only same-origin app files are cached; tests/ is never cached. Requests to
+// the save server (another origin, and anything under /v1/) are never touched:
+// they go straight to the network so a sync can never be served from cache.
 const NET_WAIT_MS = 1200;
 
 self.addEventListener('fetch', e => {
@@ -40,6 +44,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf('/tests/') !== -1) return;
+  if (url.pathname.indexOf('/v1/') !== -1) return;
 
   const cached = () =>
     caches.match(e.request, { ignoreSearch: true })

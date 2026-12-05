@@ -665,5 +665,151 @@ test('fuzz: 20,000 random rolls keep balance + at-risk consistent with net', fun
   }
 });
 
+// ------------------------------------------------------------------
+// Snapshot / restore
+// ------------------------------------------------------------------
+/** A table mid-point with odds, place, hardways, a traveled come bet with odds, a fresh come bet and a bonus bet. */
+function busyTable() {
+  var g = mk(5000);
+  g.ok('all', 5);         // bonus bets open on this come-out
+  g.ok('pass', 25);
+  g.r(6);                 // point 6 (the 6 counts for All)
+  g.ok('pass-odds', 50);
+  g.ok('place-8', 30);
+  g.ok('place-5', 25);
+  g.ok('hard-8', 5);
+  g.ok('hard-4', 5);
+  g.ok('come', 10);
+  g.r(9);                 // come travels to 9
+  g.ok('come-odds', 20, { point: 9 });
+  g.ok('come', 15);       // fresh, still in the come box
+  g.ok('dont-come', 10);
+  g.ok('field', 5);
+  g.setWorking('place-5', false);
+  return g;
+}
+function viaJSON(x) { return JSON.parse(JSON.stringify(x)); }
+
+test('snapshot: JSON-safe and complete mid-point', function () {
+  var g = busyTable();
+  var snap = g.snapshot();
+  assert.deepStrictEqual(viaJSON(snap), snap);
+  assert.strictEqual(snap.v, 1);
+  assert.strictEqual(snap.state.phase, 'point');
+  assert.strictEqual(snap.state.point, 6);
+  var types = snap.bets.map(function (p) { return p[0]; });
+  ['pass', 'pass-odds', 'place-8', 'place-5', 'hard-8', 'come', 'come-odds', 'dont-come', 'field', 'all'].forEach(function (t) {
+    assert.ok(types.indexOf(t) !== -1, t + ' missing');
+  });
+  var all = snap.bets.filter(function (p) { return p[0] === 'all'; })[0][1][0];
+  assert.ok(all.need.indexOf(6) === -1 && all.need.indexOf(9) === -1);
+  var p5 = snap.bets.filter(function (p) { return p[0] === 'place-5'; })[0][1][0];
+  assert.strictEqual(p5.working, false);
+  assert.ok(snap.betLog.length >= 4);
+});
+
+test('snapshot round trip: same dice give identical results on the original and the restored game', function () {
+  var a = busyTable();
+  var b = mk(1);
+  assert.strictEqual(b.restore(viaJSON(a.snapshot())), true);
+  assert.deepStrictEqual(b.getBets(), a.getBets());
+  assert.deepStrictEqual(b.getStats(), a.getStats());
+  assert.strictEqual(b.getTotalAtRisk(), a.getTotalAtRisk());
+  assert.strictEqual(b.isWorking('place-5'), a.isWorking('place-5'));
+  assert.deepStrictEqual(b.getOddsInfo('come-odds', 9), a.getOddsInfo('come-odds', 9));
+  // undo works the same (bet log carried over)
+  assert.deepStrictEqual(b.undoLastBet(), a.undoLastBet());
+  var seq = [[4, 4], [2, 2], [3, 5], [5, 4], [1, 1], [3, 3], [2, 5], [3, 4], [1, 5], [6, 6]];
+  seq.forEach(function (d) {
+    var ra = a.rd(d[0], d[1]), rb = b.rd(d[0], d[1]);
+    assert.deepStrictEqual(rb, ra);
+    assert.strictEqual(b.getBalance(), a.getBalance());
+    assert.deepStrictEqual(b.getBets(), a.getBets());
+    assert.strictEqual(b.getPhase(), a.getPhase());
+  });
+  assert.deepStrictEqual(b.repeatBets(), a.repeatBets());
+  assert.deepStrictEqual(b.getBets(), a.getBets());
+  assert.deepStrictEqual(b.getStats(), a.getStats());
+});
+
+test('snapshot round trip on the come-out keeps repeat bets and history', function () {
+  var a = mk(1000);
+  a.ok('pass', 10); a.ok('field', 5);
+  a.r(8); a.r(8);                       // point made, back on the come-out
+  var b = mk(1);
+  assert.ok(b.restore(viaJSON(a.snapshot())));
+  assert.strictEqual(b.getPhase(), 'come-out');
+  assert.strictEqual(b.getHistory().length, 2);
+  assert.deepStrictEqual(b.getHistory()[1].dice, a.getHistory()[1].dice);
+  assert.deepStrictEqual(b.repeatBets(), a.repeatBets());
+  assert.deepStrictEqual(b.getBets(), a.getBets());
+});
+
+test('snapshot keeps only the last 50 rolls', function () {
+  var g = mk(100);
+  for (var i = 0; i < 80; i++) g.r(i % 2 ? 9 : 5);
+  var snap = g.snapshot();
+  assert.strictEqual(snap.state.history.length, 50);
+  assert.strictEqual(snap.state.totalRolls, 80);
+  var b = mk(1);
+  assert.ok(b.restore(snap));
+  assert.strictEqual(b.getHistory().length, 50);
+  assert.strictEqual(b.getGameState().totalRolls, 80);
+});
+
+test('restore emits no events', function () {
+  var a = busyTable();
+  var b = mk(1);
+  var heard = [];
+  ['bet-placed', 'dice-rolled', 'bet-won', 'bet-lost', 'phase-changed', 'game-reset', 'bet-removed', 'bets-cleared', 'bet-toggled']
+    .forEach(function (ev) { b.on(ev, function () { heard.push(ev); }); });
+  assert.ok(b.restore(a.snapshot()));
+  assert.deepStrictEqual(heard, []);
+});
+
+test('restore rejects invalid snapshots and leaves the game untouched', function () {
+  var good = busyTable().snapshot();
+  var g = busyTable();
+  g.r(4);
+  var before = JSON.stringify(g.snapshot());
+  var bad = [
+    null, 42, 'x', [], {},
+    function (s) { s.v = 2; },
+    function (s) { delete s.v; },
+    function (s) { s.initialBalance = -1; },
+    function (s) { s.state.balance = NaN; },
+    function (s) { s.state.balance = -5; },
+    function (s) { s.state.balance = Infinity; },
+    function (s) { s.state.balance = '100'; },
+    function (s) { s.state.phase = 'warp'; },
+    function (s) { s.state.point = 7; },
+    function (s) { s.state.phase = 'come-out'; },           // point set on a come-out
+    function (s) { s.state.totalRolls = 1.5; },
+    function (s) { s.state.history = 'nope'; },
+    function (s) { s.state.history[0].dice.die1 = 7; },
+    function (s) { s.state.history[0].outcome = 'jackpot'; },
+    function (s) { s.bets = {}; },
+    function (s) { s.bets.push(['place-7', [{ amount: 5, point: null, working: true, fresh: false }]]); },
+    function (s) { s.bets.push(['pass', [{ amount: 5, point: null, working: true, fresh: false }]]); }, // duplicate type
+    function (s) { s.bets[0][1][0].amount = 0; },
+    function (s) { s.bets[0][1][0].amount = -10; },
+    function (s) { s.bets[0][1][0].working = 'yes'; },
+    function (s) { s.bets[0][1] = []; },
+    function (s) { s.bets.forEach(function (p) { if (p[0] === 'come-odds') p[1][0].point = null; }); },
+    function (s) { s.bets.forEach(function (p) { if (p[0] === 'all') p[1][0].need = [7]; }); },
+    function (s) { s.bets.forEach(function (p) { if (p[0] === 'all') delete p[1][0].need; }); },
+    function (s) { s.bets.forEach(function (p) { if (p[0] === 'pass') p[1][0].point = 6; }); },
+    function (s) { s.betLog = [{ betType: 'bogus', amount: 5, point: null }]; },
+    function (s) { s.lastRoundBets = null; },
+  ];
+  bad.forEach(function (m, i) {
+    var s;
+    if (typeof m === 'function') { s = viaJSON(good); m(s); } else s = m;
+    assert.strictEqual(g.restore(s), false, 'bad snapshot #' + i + ' was accepted');
+    assert.strictEqual(JSON.stringify(g.snapshot()), before, 'bad snapshot #' + i + ' changed the game');
+  });
+  assert.strictEqual(g.restore(viaJSON(good)), true);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed, ' + (passed + failed) + ' total');
 process.exit(failed ? 1 : 0);

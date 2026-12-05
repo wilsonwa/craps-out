@@ -9,6 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'www');
 const files = [
   'index.html', 'styles.css', 'blackjack.css',
+  'save-config.js', 'save.js',
   'craps-engine.js', 'app.js', 'blackjack-engine.js', 'blackjack.js',
   'manifest.json', 'service-worker.js', 'icons',
 ];
