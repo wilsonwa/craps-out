@@ -480,9 +480,6 @@
 .bj-ins-rows button.even[aria-pressed="true"]::after { content: "Even money"; }
 .bj-ins-rows button:disabled { opacity: 0.4; }
 
-/* the switch between the two tables, top of each menu */
-.game-switch { width: 100%; margin: 4px 0 8px; }
-
 /* ===================================================================
    Landscape: felt on the left, meters / chips / buttons on a rail
    =================================================================== */

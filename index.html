@@ -6,7 +6,11 @@
   <title>Craps &amp; Blackjack</title>
   <meta name="description" content="Bubble craps and blackjack tables for iPhone, playable offline.">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="blackjack.css">
+  <script>
+    /* The blackjack files load on demand (app.js). If blackjack was the last table,
+       keep the craps table out of sight until they arrive instead of flashing it. */
+    try { if (localStorage.getItem('craps.game') === 'bj') document.documentElement.className += ' boot-bj'; } catch (e) {}
+  </script>
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -418,8 +422,6 @@
   <script src="save.js"></script>
   <script src="craps-engine.js"></script>
   <script src="app.js"></script>
-  <script src="blackjack-engine.js"></script>
-  <script src="blackjack.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('service-worker.js').catch(function () {});

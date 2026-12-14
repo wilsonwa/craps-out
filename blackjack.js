@@ -1139,11 +1139,14 @@
       Save.mountPanel($('bj-save-panel'), { toast: toast, confirm: shell.confirm, close: closeMenu });
     }
 
-    var last = Save ? Save.pref('game') : undefined;
+    // loaded on demand: app.js says which table is showing right now
+    var last = window.CasinoBoot || (Save ? Save.pref('game') : undefined);
     if (last !== 'bj' && last !== 'craps') {
       try { last = localStorage.getItem(STORE_GAME); } catch (e) { /* ignore */ }
     }
     if (last === 'bj') show('bj');
+
+    window.CasinoBlackjack = { show: show };
 
     if (shell.debug) {
       window.__bj = {

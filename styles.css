@@ -1729,3 +1729,8 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
   .float { animation-duration: 1.4s; }
   .toast, .popover, .sheet, .modal, .sheet-wrap { animation: none !important; }
 }
+
+/* the switch between the two tables, top of each menu (blackjack.css loads on demand) */
+.game-switch { width: 100%; margin: 4px 0 8px; }
+/* blackjack was the last table: hide craps until blackjack.js has taken over */
+html.boot-bj #app { visibility: hidden; }

@@ -1253,6 +1253,7 @@
         dom.fx.appendChild(ghost);
         g.drag = ghost;
         document.body.classList.add('dragging');
+        g.trayRect = dom.tray.getBoundingClientRect(); // read once, not on every move
         var src = chipIn(g.node);
         if (src) src.style.opacity = '0.35';
         g.src = src;
@@ -1264,12 +1265,12 @@
       e.preventDefault();
       g.drag.style.left = e.clientX + 'px';
       g.drag.style.top = e.clientY + 'px';
-      dom.tray.classList.toggle('over', overTray(e.clientX, e.clientY));
+      dom.tray.classList.toggle('over', overTray(e.clientX, e.clientY, g.trayRect));
     }
   }
 
-  function overTray(x, y) {
-    var r = dom.tray.getBoundingClientRect();
+  function overTray(x, y, rect) {
+    var r = rect || dom.tray.getBoundingClientRect();
     return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 10 && y <= r.bottom + 6;
   }
 
@@ -1278,7 +1279,7 @@
     if (!g || e.pointerId !== g.id) return;
     endGesture();
     if (g.drag) {
-      if (overTray(e.clientX, e.clientY)) takeDown(g.spot);
+      if (overTray(e.clientX, e.clientY, g.trayRect)) takeDown(g.spot);
       else render();
       return;
     }
@@ -1390,7 +1391,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v20 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v21 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1674,15 +1675,19 @@
       }
     });
 
+    var settling = false;
     function onViewportChange() {
       applySafeOverride();
       pinShellHeight();
-      // the viewport may still be settling during the event; recompute next frame too
+      closePopover();
+      // the viewport may still be settling during the event; recompute in the next
+      // frames, once however many resize events arrive (a drag-resize fires dozens)
+      if (settling) return;
+      settling = true;
       requestAnimationFrame(function () {
         applySafeOverride(); pinShellHeight();
-        requestAnimationFrame(function () { applySafeOverride(); pinShellHeight(); fitMeters(true); });
+        requestAnimationFrame(function () { applySafeOverride(); pinShellHeight(); fitMeters(true); settling = false; });
       });
-      closePopover();
     }
     window.addEventListener('resize', onViewportChange);
     window.addEventListener('orientationchange', onViewportChange);
@@ -1698,6 +1703,59 @@
     ['bet-placed', 'dice-rolled', 'bet-removed', 'bets-cleared', 'bet-toggled', 'game-reset'].forEach(function (ev) {
       game.on(ev, saveSoon);
     });
+
+    // The blackjack files (about a third of the page) load only when they are
+    // needed: when blackjack was the last table, in debug mode, or when the
+    // menu opens (so "Play Blackjack" is instant). Craps-only sessions never
+    // download or parse them. The service worker keeps them for offline play.
+    var bjState = 0, bjWaiters = []; // 0 not loaded, 1 loading, 2 loaded
+    function loadBlackjack(cb, boot) {
+      if (bjState === 2) { if (cb) cb(true); return; }
+      if (cb) bjWaiters.push(cb);
+      if (bjState === 1) return;
+      bjState = 1;
+      window.CasinoBoot = boot || (!$('app').hidden ? 'craps' : 'bj');
+      var left = 2, bad = false;
+      function part() {
+        if (--left) return;
+        bjState = bad ? 0 : 2;
+        document.documentElement.classList.remove('boot-bj');
+        var w = bjWaiters; bjWaiters = [];
+        w.forEach(function (f) { try { f(!bad); } catch (err) { /* ignore */ } });
+      }
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'blackjack.css';
+      link.onload = part;
+      link.onerror = function () { bad = true; part(); };
+      document.head.appendChild(link);
+      var files = ['blackjack-engine.js', 'blackjack.js'], i = 0;
+      (function next() {
+        if (i === files.length) { part(); return; }
+        var sc = document.createElement('script');
+        sc.src = files[i++];
+        sc.onload = next;
+        sc.onerror = function () { bad = true; part(); };
+        document.body.appendChild(sc);
+      })();
+    }
+    var lastTable = Save ? Save.pref('game') : undefined;
+    if (lastTable !== 'bj' && lastTable !== 'craps') {
+      try { lastTable = localStorage.getItem('craps.game'); } catch (err) { /* ignore */ }
+    }
+    var gotoBj = $('btn-to-bj');
+    gotoBj.addEventListener('click', function () {
+      // once loaded, blackjack.js has its own handler on this button
+      if (bjState === 2) return;
+      gotoBj.textContent = 'Loading\u2026';
+      loadBlackjack(function (ok) {
+        gotoBj.textContent = 'Play Blackjack';
+        if (ok && window.CasinoBlackjack) window.CasinoBlackjack.show('bj');
+        else toast('Could not load blackjack. Check your connection.', 'warn');
+      });
+    });
+    $('btn-menu').addEventListener('click', function () { loadBlackjack(null, 'craps'); });
+    if (DEBUG || lastTable === 'bj') loadBlackjack(null, lastTable === 'bj' ? 'bj' : 'craps');
 
     // What the blackjack table (blackjack.js) shares with this one: sound,
     // the selected chip, the confirm dialog and the viewport fixes.
