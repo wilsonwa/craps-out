@@ -71,7 +71,7 @@
 
       <div class="come-row">
         <button class="spot dc-bar" data-spot="dont-come" type="button">
-          <span class="lbl">Don&rsquo;t Come<br>Bar <span class="bar12" data-dice="6,6"></span></span>
+          <span class="lbl">Don&rsquo;t Come<br><span class="std-only">Bar <span class="bar12" data-dice="6,6"></span></span><span class="cl-only">No bar</span></span>
           <span class="cs"></span>
           <span class="puck-home" id="puck-home"></span>
         </button>
@@ -92,7 +92,7 @@
 
       <div class="dp-row">
         <button class="spot dp-bar" data-spot="dont-pass" type="button">
-          <span class="lbl">Don&rsquo;t Pass Bar <span class="bar12" data-dice="6,6"></span></span>
+          <span class="lbl">Don&rsquo;t Pass <span class="std-only">Bar <span class="bar12" data-dice="6,6"></span></span><span class="cl-only dp-note">&middot; come-out 7 loses</span></span>
           <span class="sub-cs" data-sub="dont-pass-odds"></span>
           <span class="cs"></span>
         </button>
@@ -264,6 +264,11 @@
         </div>
         <section id="save-panel" class="sheet-sec save-sec" aria-label="Save and sync"></section>
         <section class="sheet-sec">
+          <div class="bj-opt"><span>Table</span><div id="craps-table-seg" class="bj-seg" role="group" aria-label="Table"><button type="button" data-v="standard" aria-pressed="true">Standard</button><button type="button" data-v="crapless" aria-pressed="false">Crapless</button></div></div>
+          <p class="muted small cl-only">Crapless: 7 is the only come-out winner; every other number is a point.</p>
+          <p id="table-mode-msg" class="muted small mode-msg" aria-live="polite">Changes only on a come-out with no bets down.</p>
+        </section>
+        <section class="sheet-sec">
           <h3>On the table <span id="menu-atrisk" class="muted"></span></h3>
           <ul id="menu-bets" class="bet-list"></ul>
         </section>
@@ -275,12 +280,18 @@
           <h3>Payouts &amp; rules</h3>
           <table class="pay-table">
             <tbody>
-              <tr><th>Pass / Come</th><td>1 to 1 &middot; 7/11 win, 2/3/12 lose on the come-out</td></tr>
-              <tr><th>Don&rsquo;t Pass / Don&rsquo;t Come</th><td>1 to 1 &middot; 12 is a push (bar)</td></tr>
-              <tr><th>Odds</th><td>True odds up to 2&times; the flat bet: 4/10 2 to 1, 5/9 3 to 2, 6/8 6 to 5. Come odds are off on the come-out.</td></tr>
-              <tr><th>Place</th><td>4/10 9 to 5 &middot; 5/9 7 to 5 &middot; 6/8 7 to 6. Off on the come-out, stays up after a win.</td></tr>
+              <tr class="std-only"><th>Pass / Come</th><td>1 to 1 &middot; 7/11 win, 2/3/12 lose on the come-out</td></tr>
+              <tr class="std-only"><th>Don&rsquo;t Pass / Don&rsquo;t Come</th><td>1 to 1 &middot; 12 is a push (bar)</td></tr>
+              <tr class="std-only"><th>Odds</th><td>True odds up to 2&times; the flat bet: 4/10 2 to 1, 5/9 3 to 2, 6/8 6 to 5. Come odds are off on the come-out.</td></tr>
+              <tr class="std-only"><th>Place</th><td>4/10 9 to 5 &middot; 5/9 7 to 5 &middot; 6/8 7 to 6. Off on the come-out, stays up after a win.</td></tr>
+              <tr class="cl-only"><th>Crapless table</th><td>7 is the only come-out winner; every other number (2, 3, 11 and 12 too) is a point. No craps loss, no 11 win, no bar.</td></tr>
+              <tr class="cl-only"><th>Pass / Come</th><td>1 to 1 &middot; 7 wins on the come-out, any other number is the point; the point wins, 7 loses</td></tr>
+              <tr class="cl-only"><th>Don&rsquo;t Pass / Don&rsquo;t Come</th><td>1 to 1 &middot; 7 loses on the come-out, any other number is the point; then 7 wins, the point loses</td></tr>
+              <tr class="cl-only"><th>Odds</th><td>True odds up to 2&times; the flat bet: 2/12 6 to 1, 3/11 2 to 1, 4/10 2 to 1, 5/9 3 to 2, 6/8 6 to 5. Lay odds pay the reverse (2/12 1 to 6, 3/11 1 to 2). Come odds are off on the come-out.</td></tr>
+              <tr class="cl-only"><th>Place</th><td>2/12 11 to 2 &middot; 3/11 11 to 4 &middot; 4/10 9 to 5 &middot; 5/9 7 to 5 &middot; 6/8 7 to 6. Off on the come-out, stays up after a win.</td></tr>
               <tr><th>Buy</th><td>True odds less 5% of the bet, taken only from a win. Off on the come-out.</td></tr>
-              <tr><th>Lay</th><td>4/10 1 to 2 &middot; 5/9 2 to 3 &middot; 6/8 5 to 6, less 5% of the win.</td></tr>
+              <tr class="std-only"><th>Lay</th><td>4/10 1 to 2 &middot; 5/9 2 to 3 &middot; 6/8 5 to 6, less 5% of the win.</td></tr>
+              <tr class="cl-only"><th>Lay</th><td>2/12 1 to 6 &middot; 3/11 1 to 2 &middot; 4/10 1 to 2 &middot; 5/9 2 to 3 &middot; 6/8 5 to 6, less 5% of the win.</td></tr>
               <tr><th>Big 6 / Big 8</th><td>1 to 1</td></tr>
               <tr><th>Field</th><td>3, 4, 9, 10, 11 pay 1 to 1 &middot; 2 pays double &middot; 12 pays triple</td></tr>
               <tr><th>Hard 4 / 10</th><td>7 to 1</td></tr>

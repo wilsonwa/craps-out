@@ -669,6 +669,47 @@ button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 1px; }
 .puck-slot { display: flex; }
 .puck-slot:empty { display: none; }
 
+/* ----- crapless table (html.crapless): ten number boxes 2-12 -----
+   The standard table hides the 2/3/11/12 boxes and the crapless-only labels,
+   so it renders exactly as before. */
+html:not(.crapless) .box.xn,
+html:not(.crapless) .cl-only,
+html.crapless .std-only { display: none; }
+html.crapless .numbers { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+html.crapless .box { --num: 21px; --lane-chip: 19px; --box-chip: 19px; gap: 2px; }
+html.crapless .box.lane1 { --num: 19px; }
+html.crapless .box.lane2 { --num: 17px; }
+html.crapless .box .spot { border-radius: 5px; }
+html.crapless .box .lay .lbl, html.crapless .box .place .lbl { font-size: 8px; letter-spacing: 0.02em; }
+html.crapless .box .lay .pay, html.crapless .box .place .pay { font-size: 9px; letter-spacing: 0; }
+html.crapless .box .buy { padding: 2px 0; gap: 1px; }
+html.crapless .box .buy .pay { font-size: 8px; letter-spacing: 0; text-align: center; }
+html.crapless .box .buy .pay span { display: block; }
+html.crapless .box .buy .drow { gap: 1px; }
+html.crapless .box .puck { width: 17px; height: 17px; font-size: 6.5px; }
+/* no room beside the digit: the puck sits at the top of the Buy area
+   (a box holding the puck never has travelled bets in its lane) */
+html.crapless .box .puck-slot { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); }
+/* a flat come / don't come and its odds overlap a little to fit the column */
+html.crapless .box .buy .travel .chip + .chip { margin-left: -9px; }
+/* a narrow lay / place spot holding a bet: the chip takes the middle, the payout hides */
+html.crapless .box .lay.has-bet, html.crapless .box .place.has-bet { align-items: center; padding: 0 1px; text-align: center; }
+html.crapless .box .lay.has-bet .lbl, html.crapless .box .place.has-bet .lbl,
+html.crapless .box .lay.has-bet .pay, html.crapless .box .place.has-bet .pay { visibility: hidden; }
+html.crapless .box .lay .cs, html.crapless .box .place .cs { right: 50%; transform: translate(50%, -50%); }
+html.crapless .box.lane2 .buy .lrow .chip { --cs: 17px; }
+/* a Buy bet's chip replaces its narrow "Buy x:y" label (the digit stays) */
+html.crapless .box .buy.has-bet .lrow .pay { display: none; }
+@media (orientation: landscape) {
+  /* narrower columns: give Lay / Place more height, the Buy area needs less */
+  html.crapless .box { --num: 19px; grid-template-rows: minmax(30px, 0.42fr) minmax(0, 1fr) minmax(30px, 0.42fr); }
+  html.crapless .box.lane1 { --num: 17px; }
+  html.crapless .box.lane2 { --num: 15px; }
+}
+.mode-msg.warn { color: #ffc2a8; }
+/* don't pass bar on a crapless table: says why a come-out 7 loses it */
+.dp-note { font-size: 0.85em; letter-spacing: 0.02em; text-transform: none; }
+
 /* ----- puck ----- */
 .puck {
   width: 24px;

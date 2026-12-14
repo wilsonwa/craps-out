@@ -28,6 +28,11 @@
     PLACE_8: 'place-8',
     PLACE_9: 'place-9',
     PLACE_10: 'place-10',
+    // crapless only
+    PLACE_2: 'place-2',
+    PLACE_3: 'place-3',
+    PLACE_11: 'place-11',
+    PLACE_12: 'place-12',
     PASS_ODDS: 'pass-odds',
     DONT_PASS_ODDS: 'dont-pass-odds',
     COME_ODDS: 'come-odds',
@@ -50,12 +55,20 @@
     BUY_8: 'buy-8',
     BUY_9: 'buy-9',
     BUY_10: 'buy-10',
+    BUY_2: 'buy-2',
+    BUY_3: 'buy-3',
+    BUY_11: 'buy-11',
+    BUY_12: 'buy-12',
     LAY_4: 'lay-4',
     LAY_5: 'lay-5',
     LAY_6: 'lay-6',
     LAY_8: 'lay-8',
     LAY_9: 'lay-9',
     LAY_10: 'lay-10',
+    LAY_2: 'lay-2',
+    LAY_3: 'lay-3',
+    LAY_11: 'lay-11',
+    LAY_12: 'lay-12',
     PUT: 'put',
     SMALL: 'small',
     TALL: 'tall',
@@ -91,6 +104,10 @@
     'place-8': [7, 6],
     'place-9': [7, 5],
     'place-10': [9, 5],
+    'place-2': [11, 2],
+    'place-3': [11, 4],
+    'place-11': [11, 4],
+    'place-12': [11, 2],
     'field': [1, 1],
     'field_2': [2, 1],
     'field_12': [3, 1],
@@ -100,12 +117,20 @@
     'odds_8': [6, 5],
     'odds_9': [3, 2],
     'odds_10': [2, 1],
+    'odds_2': [6, 1],
+    'odds_3': [2, 1],
+    'odds_11': [2, 1],
+    'odds_12': [6, 1],
     'dont_odds_4': [1, 2],
     'dont_odds_5': [2, 3],
     'dont_odds_6': [5, 6],
     'dont_odds_8': [5, 6],
     'dont_odds_9': [2, 3],
     'dont_odds_10': [1, 2],
+    'dont_odds_2': [1, 6],
+    'dont_odds_3': [1, 2],
+    'dont_odds_11': [1, 2],
+    'dont_odds_12': [1, 6],
     'big-6': [1, 1],
     'big-8': [1, 1],
     'any-seven': [4, 1],
@@ -124,12 +149,20 @@
     'buy-8': [6, 5],
     'buy-9': [3, 2],
     'buy-10': [2, 1],
+    'buy-2': [6, 1],
+    'buy-3': [2, 1],
+    'buy-11': [2, 1],
+    'buy-12': [6, 1],
     'lay-4': [1, 2],
     'lay-5': [2, 3],
     'lay-6': [5, 6],
     'lay-8': [5, 6],
     'lay-9': [2, 3],
     'lay-10': [1, 2],
+    'lay-2': [1, 6],
+    'lay-3': [1, 2],
+    'lay-11': [1, 2],
+    'lay-12': [1, 6],
     'put': [1, 1],
     'small': [30, 1],
     'tall': [30, 1],
@@ -139,6 +172,11 @@
   var NATURALS = Object.freeze([7, 11]);
   var CRAPS_NUMBERS = Object.freeze([2, 3, 12]);
   var POINT_NUMBERS = Object.freeze([4, 5, 6, 8, 9, 10]);
+  // Crapless ("Never Ever") craps: only 7 wins on the come-out, every other
+  // number is a point; place/buy/lay are also offered on 2, 3, 11 and 12.
+  var CRAPLESS_NATURALS = Object.freeze([7]);
+  var CRAPLESS_POINT_NUMBERS = Object.freeze([2, 3, 4, 5, 6, 8, 9, 10, 11, 12]);
+  var CRAPLESS_ONLY_NUMBERS = Object.freeze([2, 3, 11, 12]);
   var FIELD_NUMBERS = Object.freeze([2, 3, 4, 9, 10, 11, 12]);
   var SMALL_NUMBERS = Object.freeze([2, 3, 4, 5, 6]);
   var TALL_NUMBERS = Object.freeze([8, 9, 10, 11, 12]);
@@ -151,10 +189,24 @@
     'buy-8': 8,
     'buy-9': 9,
     'buy-10': 10,
+    'buy-2': 2,
+    'buy-3': 3,
+    'buy-11': 11,
+    'buy-12': 12,
   });
   // Vig on buy/lay bets: charged only when the bet wins, deducted from the
   // winnings. Buy: 5% of the bet amount. Lay: 5% of the winnings.
   var VIG_RATE = 0.05;
+  var PLACE_NUMBERS = Object.freeze({
+    'place-4': 4, 'place-5': 5, 'place-6': 6, 'place-8': 8, 'place-9': 9, 'place-10': 10,
+    'place-2': 2, 'place-3': 3, 'place-11': 11, 'place-12': 12,
+  });
+  /** Place / buy / lay bet types that exist only on a crapless table. */
+  var CRAPLESS_ONLY_BETS = Object.freeze((function () {
+    var o = {};
+    CRAPLESS_ONLY_NUMBERS.forEach(function (n) { o['place-' + n] = true; o['buy-' + n] = true; o['lay-' + n] = true; });
+    return o;
+  })());
   var LAY_NUMBERS = Object.freeze({
     'lay-4': 4,
     'lay-5': 5,
@@ -162,6 +214,10 @@
     'lay-8': 8,
     'lay-9': 9,
     'lay-10': 10,
+    'lay-2': 2,
+    'lay-3': 3,
+    'lay-11': 11,
+    'lay-12': 12,
   });
 
   root.CrapsConstants = {
@@ -173,6 +229,11 @@
     NATURALS: NATURALS,
     CRAPS_NUMBERS: CRAPS_NUMBERS,
     POINT_NUMBERS: POINT_NUMBERS,
+    CRAPLESS_NATURALS: CRAPLESS_NATURALS,
+    CRAPLESS_POINT_NUMBERS: CRAPLESS_POINT_NUMBERS,
+    CRAPLESS_ONLY_NUMBERS: CRAPLESS_ONLY_NUMBERS,
+    CRAPLESS_ONLY_BETS: CRAPLESS_ONLY_BETS,
+    PLACE_NUMBERS: PLACE_NUMBERS,
     FIELD_NUMBERS: FIELD_NUMBERS,
     SMALL_NUMBERS: SMALL_NUMBERS,
     TALL_NUMBERS: TALL_NUMBERS,
@@ -464,7 +525,7 @@
   function oddsKey(point) { return 'odds_' + point; }
   function dontOddsKey(point) { return 'dont_odds_' + point; }
 
-  var PLACE_NUMS = { 'place-4': 4, 'place-5': 5, 'place-6': 6, 'place-8': 8, 'place-9': 9, 'place-10': 10 };
+  var PLACE_NUMS = C.PLACE_NUMBERS;
   var BUY_NUMS = C.BUY_NUMBERS;
   var LAY_NUMS = C.LAY_NUMBERS;
   var HARD_NUMS = { 'hard-4': 4, 'hard-6': 6, 'hard-8': 8, 'hard-10': 10 };
@@ -636,13 +697,18 @@
    * @param {{die1:number,die2:number,sum:number}} dice
    * @param {string} phase   phase BEFORE the roll
    * @param {?number} point  point BEFORE the roll
+   * @param {Object} [opts]  { crapless: true } for a crapless table: on the
+   *   come-out (and a flat come / don't come) only 7 decides the line bets;
+   *   every other number becomes the point / travels. Props are unaffected.
    */
-  BetManager.prototype.resolve = function (dice, phase, point) {
+  BetManager.prototype.resolve = function (dice, phase, point, opts) {
     var sum = dice.sum;
     var isHard = dice.die1 === dice.die2;
     var comeOut = phase === Phase.COME_OUT;
-    var isNatural = NATURALS.indexOf(sum) !== -1;
-    var isCraps = CRAPS_NUMBERS.indexOf(sum) !== -1;
+    var crapless = !!(opts && opts.crapless);
+    var isNatural = (crapless ? C.CRAPLESS_NATURALS : NATURALS).indexOf(sum) !== -1;
+    var isCraps = CRAPS_NUMBERS.indexOf(sum) !== -1;  // Any Craps (a prop) in every mode
+    var lineCraps = !crapless && isCraps;             // pass / come lose, don't side wins
     var wins = [], losses = [], pushes = [];
     var self = this;
 
@@ -650,7 +716,7 @@
     this._each(BetType.PASS, function (b) {
       if (comeOut) {
         if (isNatural) { pushWin(wins, BetType.PASS, b, calcProfit(b.amount, PayoutTable.pass), 0, true); return true; }
-        if (isCraps) { pushLoss(losses, BetType.PASS, b); return false; }
+        if (lineCraps) { pushLoss(losses, BetType.PASS, b); return false; }
         return true;
       }
       if (sum === point) { pushWin(wins, BetType.PASS, b, calcProfit(b.amount, PayoutTable.pass), 0, true); return true; }
@@ -660,6 +726,10 @@
 
     // ---- Don't pass (rides after a win, bar 12) ----
     this._each(BetType.DONT_PASS, function (b) {
+      if (comeOut && crapless) {
+        if (sum === 7) { pushLoss(losses, BetType.DONT_PASS, b); return false; }
+        return true;
+      }
       if (comeOut) {
         if (sum === 2 || sum === 3) { pushWin(wins, BetType.DONT_PASS, b, calcProfit(b.amount, PayoutTable['dont-pass']), 0, true); return true; }
         if (sum === 12) { pushPush(pushes, BetType.DONT_PASS, b, false); return true; }
@@ -689,7 +759,7 @@
     this._each(BetType.COME, function (b) {
       if (b.point === null) {
         if (isNatural) { pushWin(wins, BetType.COME, b, calcProfit(b.amount, PayoutTable.come), 0, false); return false; }
-        if (isCraps) { pushLoss(losses, BetType.COME, b); return false; }
+        if (lineCraps) { pushLoss(losses, BetType.COME, b); return false; }
         b.point = sum; // travels
         return true;
       }
@@ -702,6 +772,7 @@
     this._each(BetType.DONT_COME, function (b) {
       if (b.point === null) {
         if (isNatural) { pushLoss(losses, BetType.DONT_COME, b); return false; }
+        if (crapless) { b.point = sum; return true; } // travels, no bar
         if (sum === 12) { pushPush(pushes, BetType.DONT_COME, b, false); return true; }
         if (isCraps) { pushWin(wins, BetType.DONT_COME, b, calcProfit(b.amount, PayoutTable['dont-come']), 0, false); return false; }
         b.point = sum;
@@ -899,6 +970,7 @@
    * @param {Object} [options]
    * @param {function(): number} [options.randomFn]
    * @param {number} [options.maxOddsMultiple=2]
+   * @param {boolean} [options.crapless=false]  crapless ("Never Ever") table
    */
   function CrapsGame(initialBalance, options) {
     if (initialBalance === undefined) initialBalance = 1000;
@@ -916,7 +988,43 @@
     this._listeners = new Map();
     this._betLog = [];        // placements since the last roll, for undo
     this._lastRoundBets = []; // everything riding into the last roll that had bets, for repeat
+    this._crapless = options.crapless === true;
   }
+
+  // ------------------------------------------------------------------
+  // Table mode (standard / crapless)
+  // ------------------------------------------------------------------
+
+  CrapsGame.prototype.isCrapless = function () { return this._crapless; };
+
+  /** Point numbers of the current table mode. */
+  CrapsGame.prototype.getPointNumbers = function () {
+    return (this._crapless ? C.CRAPLESS_POINT_NUMBERS : C.POINT_NUMBERS).slice();
+  };
+
+  /**
+   * Switch between a standard and a crapless table. Only allowed on the
+   * come-out with nothing on the table; otherwise nothing changes.
+   * @returns {{success: boolean, crapless: boolean, message: string}}
+   */
+  CrapsGame.prototype.setCrapless = function (on) {
+    on = !!on;
+    if (on === this._crapless) {
+      return { success: true, crapless: on, message: 'The table is already ' + (on ? 'crapless' : 'standard') + '.' };
+    }
+    if (this._state.phase !== Phase.COME_OUT) {
+      return { success: false, crapless: this._crapless, message: 'Finish the current point before changing the table.' };
+    }
+    if (this._bets.types().length) {
+      return { success: false, crapless: this._crapless, message: 'Take your bets down before changing the table.' };
+    }
+    this._crapless = on;
+    this._betLog = [];
+    // Repeat must not remember bets (or points) the new table does not have.
+    this._lastRoundBets = this._lastRoundBets.filter(function (b) { return validBetRef(b, on); });
+    this._emit('mode-changed', { crapless: on });
+    return { success: true, crapless: on, message: 'The table is now ' + (on ? 'crapless' : 'standard') + '.' };
+  };
 
   CrapsGame.prototype._addBalance = function (delta) {
     var b = round2(this._state.balance + delta);
@@ -999,6 +1107,10 @@
     options = options || {};
     var typeCheck = V.validateBetType(betType);
     if (!typeCheck.valid) return { valid: false, message: typeCheck.message };
+
+    if (!this._crapless && C.CRAPLESS_ONLY_BETS[betType]) {
+      return { valid: false, message: 'Place, Buy and Lay on 2, 3, 11 and 12 are only on a crapless table.' };
+    }
 
     var timing = V.validateBetTiming(betType, this._state.phase, this._state.point,
       this._bets.getAll(), this._state.rollsSinceSeven);
@@ -1112,7 +1224,8 @@
       });
     });
 
-    var resolved = this._bets.resolve(dice, prevPhase, point);
+    var crapless = this._crapless;
+    var resolved = this._bets.resolve(dice, prevPhase, point, crapless ? { crapless: true } : undefined);
 
     var creditCents = 0, wonCents = 0, lostCents = 0;
     resolved.wins.forEach(function (w) {
@@ -1124,9 +1237,9 @@
 
     var outcome, newPhase = prevPhase, newPoint = point;
     if (prevPhase === Phase.COME_OUT) {
-      if (NATURALS.indexOf(sum) !== -1) {
+      if ((crapless ? C.CRAPLESS_NATURALS : NATURALS).indexOf(sum) !== -1) {
         outcome = Outcome.NATURAL;
-      } else if (CRAPS_NUMBERS.indexOf(sum) !== -1) {
+      } else if (!crapless && CRAPS_NUMBERS.indexOf(sum) !== -1) {
         outcome = Outcome.CRAPS;
       } else {
         outcome = Outcome.POINT_SET;
@@ -1461,24 +1574,26 @@
   function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
   function isNum(v) { return typeof v === 'number' && Number.isFinite(v) && v >= 0; }
   function isInt(v) { return isNum(v) && Math.floor(v) === v; }
-  function isPointNum(v) { return C.POINT_NUMBERS.indexOf(v) !== -1; }
+  /** A point number for the given table mode. */
+  function isPointNum(v, crapless) { return (crapless ? C.CRAPLESS_POINT_NUMBERS : C.POINT_NUMBERS).indexOf(v) !== -1; }
+  function typeAllowed(type, crapless) { return KNOWN_TYPES[type] === true && (crapless || !C.CRAPLESS_ONLY_BETS[type]); }
   function copyJSON(v) { return JSON.parse(JSON.stringify(v)); }
 
   /** Which point values a wager of this type may carry. */
-  function validBetPoint(type, point) {
-    if (type === BetType.COME || type === BetType.DONT_COME) return point === null || isPointNum(point);
-    if (type === BetType.COME_ODDS || type === BetType.DONT_COME_ODDS) return isPointNum(point);
+  function validBetPoint(type, point, crapless) {
+    if (type === BetType.COME || type === BetType.DONT_COME) return point === null || isPointNum(point, crapless);
+    if (type === BetType.COME_ODDS || type === BetType.DONT_COME_ODDS) return isPointNum(point, crapless);
     return point === null;
   }
 
-  function validBetRef(r) {
-    return isObj(r) && KNOWN_TYPES[r.betType] === true && isNum(r.amount) && r.amount > 0 &&
-      (r.point === null || isPointNum(r.point));
+  function validBetRef(r, crapless) {
+    return isObj(r) && typeAllowed(r.betType, crapless) && isNum(r.amount) && r.amount > 0 &&
+      (r.point === null || isPointNum(r.point, crapless));
   }
 
-  function validWager(type, w) {
+  function validWager(type, w, crapless) {
     if (!isObj(w) || !isNum(w.amount) || w.amount <= 0) return false;
-    if (!validBetPoint(type, w.point)) return false;
+    if (!validBetPoint(type, w.point, crapless)) return false;
     if (typeof w.working !== 'boolean' || typeof w.fresh !== 'boolean') return false;
     var pool = BONUS_NEED[type];
     if (pool) {
@@ -1536,6 +1651,7 @@
     });
     return {
       v: SNAPSHOT_VERSION,
+      crapless: this._crapless,
       initialBalance: this._initialBalance,
       state: {
         phase: s.phase, point: s.point, balance: s.balance,
@@ -1557,11 +1673,14 @@
   CrapsGame.prototype.restore = function (snap) {
     try {
       if (!isObj(snap) || snap.v !== SNAPSHOT_VERSION) return false;
+      // Snapshots from before crapless tables have no flag: a standard table.
+      if (snap.crapless !== undefined && typeof snap.crapless !== 'boolean') return false;
+      var crapless = snap.crapless === true;
       if (!isNum(snap.initialBalance)) return false;
       var st = snap.state;
       if (!isObj(st)) return false;
       if (st.phase === Phase.COME_OUT) { if (st.point !== null) return false; }
-      else if (st.phase === Phase.POINT) { if (!isPointNum(st.point)) return false; }
+      else if (st.phase === Phase.POINT) { if (!isPointNum(st.point, crapless)) return false; }
       else return false;
       if (!isNum(st.balance) || !isNum(st.totalWagered) || !isNum(st.totalWon) || !isNum(st.totalLost)) return false;
       if (!isInt(st.totalRolls) || !isInt(st.rollsSinceSeven) || !isInt(st.winsCount) || !isInt(st.lossesCount)) return false;
@@ -1573,13 +1692,14 @@
         var pair = snap.bets[i];
         if (!Array.isArray(pair) || pair.length !== 2) return false;
         var type = pair[0], list = pair[1];
-        if (KNOWN_TYPES[type] !== true || seen[type]) return false;
+        if (!typeAllowed(type, crapless) || seen[type]) return false;
         seen[type] = true;
         if (!Array.isArray(list) || !list.length) return false;
-        if (!list.every(function (w) { return validWager(type, w); })) return false;
+        if (!list.every(function (w) { return validWager(type, w, crapless); })) return false;
       }
-      if (!Array.isArray(snap.betLog) || !snap.betLog.every(validBetRef)) return false;
-      if (!Array.isArray(snap.lastRoundBets) || !snap.lastRoundBets.every(validBetRef)) return false;
+      var refOk = function (r) { return validBetRef(r, crapless); };
+      if (!Array.isArray(snap.betLog) || !snap.betLog.every(refOk)) return false;
+      if (!Array.isArray(snap.lastRoundBets) || !snap.lastRoundBets.every(refOk)) return false;
     } catch (e) {
       return false;
     }
@@ -1595,6 +1715,7 @@
     });
     var history = st.history.map(function (r) { return Object.freeze(copyJSON(r)); });
     this._initialBalance = round2(snap.initialBalance);
+    this._crapless = crapless;
     this._bets._bets = map;
     this._state = new GameState({
       phase: st.phase, point: st.point, balance: st.balance,

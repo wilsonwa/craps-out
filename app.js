@@ -12,7 +12,10 @@
   // ===================================================================
   // Config
   // ===================================================================
-  var POINTS = [4, 5, 6, 8, 9, 10];
+  // Every number box the table can show. 2, 3, 11 and 12 (XNUM) are shown only
+  // on a crapless table; the standard table shows the six classic points.
+  var POINTS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
+  var XNUM = { 2: 1, 3: 1, 11: 1, 12: 1 };
   var HORN = ['horn-2', 'horn-3', 'horn-11', 'horn-12'];
   var CHIPS = [5, 25, 100, 500, 1000, 5000, 10000];
   var START_BANKROLL = 50000; // also the New Game reset value (engine reset() reuses it)
@@ -22,9 +25,9 @@
   var STORE = { sound: 'craps.sound', chip: 'craps.chip', million: 'craps.million' };
   var MILLION = 1000000; // easter egg: one-time celebration the first time credit reaches this
 
-  var TRUE_ODDS = { 4: '2:1', 5: '3:2', 6: '6:5', 8: '6:5', 9: '3:2', 10: '2:1' };
-  var PLACE_PAY = { 4: '9:5', 5: '7:5', 6: '7:6', 8: '7:6', 9: '7:5', 10: '9:5' };
-  var LAY_PAY = { 4: '1:2', 5: '2:3', 6: '5:6', 8: '5:6', 9: '2:3', 10: '1:2' };
+  var TRUE_ODDS = { 2: '6:1', 3: '2:1', 4: '2:1', 5: '3:2', 6: '6:5', 8: '6:5', 9: '3:2', 10: '2:1', 11: '2:1', 12: '6:1' };
+  var PLACE_PAY = { 2: '11:2', 3: '11:4', 4: '9:5', 5: '7:5', 6: '7:6', 8: '7:6', 9: '7:5', 10: '9:5', 11: '11:4', 12: '11:2' };
+  var LAY_PAY = { 2: '1:6', 3: '1:2', 4: '1:2', 5: '2:3', 6: '5:6', 8: '5:6', 9: '2:3', 10: '1:2', 11: '1:2', 12: '1:6' };
 
   var PROPS = [
     { spot: 'hard-4', area: 'h4', name: 'Hard 4', dice: [2, 2], pay: '7 to 1' },
@@ -291,7 +294,7 @@
   function buildNumbers() {
     var wrap = $('numbers');
     POINTS.forEach(function (n) {
-      var box = el('div', 'box');
+      var box = el('div', XNUM[n] ? 'box xn' : 'box');
       box.dataset.n = n;
       box.innerHTML =
         '<button type="button" class="spot lay" data-spot="lay-' + n + '" aria-label="Lay ' + n + ', pays ' + LAY_PAY[n] + '">' +
@@ -362,7 +365,7 @@
   function cacheTable() {
     dom.spots = [];
     document.querySelectorAll('#felt .spot[data-spot]').forEach(function (s) {
-      dom.spots.push({ el: s, spot: s.dataset.spot, cs: s.querySelector(':scope > .cs, :scope > .lrow > .cs'), dim: null, has: null });
+      dom.spots.push({ el: s, spot: s.dataset.spot, cs: s.querySelector(':scope > .cs, :scope > .lrow > .cs'), dim: null, has: null, xn: !!s.closest('.box.xn') });
     });
     dom.boxes = {};
     POINTS.forEach(function (n) {
@@ -419,7 +422,9 @@
     lastPoint = point;
 
     // static spots: touch the DOM only where something changed
+    var crapless = game.isCrapless();
     dom.spots.forEach(function (r) {
+      if (r.xn && !crapless) return; // hidden on a standard table, and never holds a bet there
       var spot = r.spot, amount, check;
       if (spot === 'horn') {
         amount = 0;
@@ -446,6 +451,7 @@
     // traveled come / don't come with their odds: rebuilt only when they change
     var comeOddsOff = !game.isWorking('come-odds');
     POINTS.forEach(function (n) {
+      if (XNUM[n] && !crapless) return;
       var r = dom.boxes[n];
       var ca = sumOf('come', n), co = sumOf('come-odds', n), da = sumOf('dont-come', n), dco = sumOf('dont-come-odds', n);
       var sig = ca + '|' + co + '|' + da + '|' + dco + '|' + (co > 0 && comeOddsOff ? 1 : 0);
@@ -674,7 +680,7 @@
     var d = res.dice, o = res.outcome;
     if (o === 'natural') return [d.sum === 7 ? 'Winner 7' : 'Yo 11', 'good'];
     if (o === 'craps') return ['Craps ' + d.sum, 'bad'];
-    if (o === 'point-set') return ['Point is ' + d.sum, 'point'];
+    if (o === 'point-set') return ['Point is ' + d.sum + (XNUM[d.sum] ? ' · no craps' : ''), 'point'];
     if (o === 'point-hit') return ['Point made!', 'good'];
     if (o === 'seven-out') return ['Seven out', 'bad'];
     if (d.die1 === d.die2 && [4, 6, 8, 10].indexOf(d.sum) !== -1) return ['Hard ' + d.sum, ''];
@@ -775,7 +781,7 @@
       if (p.returned) toast(name(p.betType, p.point) + ' returned (' + money(p.amount) + ') — odds are off on the come-out.');
       else if (p.betType === 'dont-pass' || p.betType === 'dont-come') toast(name(p.betType) + ' pushes on 12 (bar).');
     });
-    var trav = res.outcome !== 'natural' && res.outcome !== 'craps' && flatComeBefore > 0 && [4, 5, 6, 8, 9, 10].indexOf(d.sum) !== -1;
+    var trav = res.outcome !== 'natural' && res.outcome !== 'craps' && flatComeBefore > 0 && game.getPointNumbers().indexOf(d.sum) !== -1;
     if (trav && !(d.sum === 7)) {
       // a flat come bet traveled to the number just rolled
       if (game.getOddsInfo('come-odds', d.sum)) ui.offers.push({ kind: 'come', point: d.sum });
@@ -1459,6 +1465,41 @@
     sb.setAttribute('aria-pressed', ui.sound ? 'true' : 'false');
   }
 
+  // ---- table mode: standard / crapless ----
+  /** Show the table (number row, labels, rules) for the engine's current mode. */
+  function applyMode() {
+    var on = game.isCrapless();
+    document.documentElement.classList.toggle('crapless', on);
+    $('felt').setAttribute('aria-label', on ? 'Crapless craps table' : 'Craps table');
+    document.querySelectorAll('#craps-table-seg button').forEach(function (b) {
+      b.setAttribute('aria-pressed', (b.dataset.v === 'crapless') === on ? 'true' : 'false');
+    });
+  }
+
+  function setTableMode(on) {
+    on = !!on;
+    if (on === game.isCrapless()) return { success: true, crapless: on, message: '' };
+    if (ui.rolling) { toast('Wait for the dice to settle.', 'warn'); return { success: false, crapless: !on, message: 'rolling' }; }
+    var res = game.setCrapless(on);
+    var msg = $('table-mode-msg');
+    if (!res.success) {
+      toast(res.message, 'warn');
+      // the toast sits under the menu sheet: say it in the menu as well
+      msg.textContent = res.message + ' The table changes only on a come-out with no bets down.';
+      msg.classList.add('warn');
+      applyMode();
+      return res;
+    }
+    msg.textContent = 'Changes only on a come-out with no bets down.';
+    msg.classList.remove('warn');
+    closePopover();
+    ui.offers = [];
+    applyMode();
+    render();
+    toast(on ? 'Crapless table: 7 is the only come-out winner; every other number is a point.' : 'Standard table: 7/11 win, 2/3/12 lose on the come-out.', 'good');
+    return res;
+  }
+
   function toggleSound(e) {
     ui.sound = !ui.sound;
     try { localStorage.setItem(STORE.sound, ui.sound ? '1' : '0'); } catch (err) { /* ignore */ }
@@ -1554,6 +1595,7 @@
       ui.offers = [];
       if (ui.odds) { ui.odds = null; $('odds').hidden = true; }
       restoreTable(snap);
+      applyMode(); // a save from another device may be on the other kind of table
     }
     render();
   }
@@ -1651,6 +1693,9 @@
     $('menu-close').addEventListener('click', closeMenu);
     $('menu').addEventListener('click', function (e) { if (e.target === $('menu')) closeMenu(); });
     $('btn-sound').addEventListener('click', toggleSound);
+    document.querySelectorAll('#craps-table-seg button').forEach(function (b) {
+      b.addEventListener('click', function () { setTableMode(b.dataset.v === 'crapless'); });
+    });
     $('btn-newgame').addEventListener('click', function () {
       confirmDialog('New game?', 'This clears the table and resets your credit to ' + money(START_BANKROLL) + '.', 'New Game', newGame);
     });
@@ -1692,10 +1737,11 @@
     }
 
     if (Save) restoreTable(Save.section('craps'));
+    applyMode(); // the saved table's mode, before the first render
     render();
 
     // Every change to the table is saved (debounced in save.js). Restoring emits none of these.
-    ['bet-placed', 'dice-rolled', 'bet-removed', 'bets-cleared', 'bet-toggled', 'game-reset'].forEach(function (ev) {
+    ['bet-placed', 'dice-rolled', 'bet-removed', 'bets-cleared', 'bet-toggled', 'game-reset', 'mode-changed'].forEach(function (ev) {
       game.on(ev, saveSoon);
     });
 
@@ -1757,6 +1803,8 @@
         celebrate: celebrate,
         resetMillion: function () { ui.millionDone = false; try { localStorage.removeItem(STORE.million); } catch (e) { /* ignore */ } saveSoon(); },
         selectChip: function (v) { if (CHIPS.indexOf(v) !== -1) { ui.chip = v; renderButtons(); } },
+        setCrapless: setTableMode,
+        applySaved: applySaved, // what a save adopted from another device goes through
       };
     }
   }
