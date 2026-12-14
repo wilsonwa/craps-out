@@ -1,4 +1,4 @@
-const CACHE = 'craps-v21-sync';
+const CACHE = 'craps-v22-sync';
 const ASSETS = [
   '.',
   'index.html',
