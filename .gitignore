@@ -7,3 +7,5 @@ ios/
 *.mobileprovision
 *.cer
 *.certSigningRequest
+
+.claude/
