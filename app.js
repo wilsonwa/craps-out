@@ -1215,7 +1215,7 @@
   }
 
   // ===================================================================
-  // Gestures: tap · hold · drag-to-tray
+  // Gestures: tap · hold · drag-to-tray · drag-to-another-spot
   // ===================================================================
   function canDrag(spot) {
     if (spotAmount(spot) <= 0) return false;
@@ -1272,7 +1272,74 @@
       g.drag.style.left = e.clientX + 'px';
       g.drag.style.top = e.clientY + 'px';
       dom.tray.classList.toggle('over', overTray(e.clientX, e.clientY, g.trayRect));
+      // light up the spot the chip would land on (at most once a frame)
+      g.hx = e.clientX; g.hy = e.clientY;
+      if (!g.hoverQueued) {
+        g.hoverQueued = true;
+        requestAnimationFrame(function () {
+          g.hoverQueued = false;
+          if (ui.gesture === g && g.drag) markDrop(g);
+        });
+      }
     }
+  }
+
+  function markDrop(g) {
+    var hit = document.elementFromPoint(g.hx, g.hy);
+    var n = hit && hit.closest ? hit.closest('[data-spot]') : null;
+    if (n && (n.dataset.spot === g.spot || !canMoveTo(n.dataset.spot) || !game.canPlace(n.dataset.spot).valid)) n = null;
+    if (n === g.hover) return;
+    if (g.hover) g.hover.classList.remove('drop');
+    if (n) n.classList.add('drop');
+    g.hover = n;
+  }
+
+  // Spots a chip can be dragged onto: plain bet spots, not the odds spots,
+  // travelling come bets, or the Horn (which splits four ways).
+  function canMoveTo(spot) {
+    if (spot === 'horn' || /-odds$/.test(spot)) return false;
+    var s = parseSpot(spot);
+    return !(s.point != null && (s.type === 'come' || s.type === 'dont-come'));
+  }
+
+  // Drop a dragged chip on another spot: take the bet down and put the same
+  // amount on the new spot. If the new spot refuses it, the bet goes back.
+  function moveBet(from, hit) {
+    var node = hit && hit.closest ? hit.closest('[data-spot]') : null;
+    var to = node && node.dataset.spot;
+    if (!to || to === from) { render(); return; }
+    if (from === 'horn' || !canMoveTo(to)) {
+      toast(from === 'horn' ? 'The Horn moves as a whole: drag it to the tray, then bet again.' : 'Drop it on another bet spot, or on the tray to take it down.', 'warn');
+      render();
+      return;
+    }
+    var f = parseSpot(from), t = parseSpot(to);
+    var fOpts = f.point != null ? { point: f.point } : undefined;
+    var wasOn = isOn(f.type);
+    var destEmpty = !(bets()[t.type] && bets()[t.type].length);
+    var r = game.removeBet(f.type, fOpts);
+    if (!r.success) { toast(r.message || 'That bet is locked in play.', 'warn'); render(); return; }
+    var amt = r.refund, ok = false, msg = '';
+    var check = game.canPlace(to);
+    if (!check.valid) msg = reason(to);
+    else {
+      var pr = game.placeBet(to, amt);
+      ok = pr.success;
+      msg = pr.message;
+    }
+    if (!ok) {
+      game.placeBet(f.type, amt, fOpts); // back where it was
+      if (!wasOn) game.setWorking(f.type, false);
+      toast('Can\u2019t move it there: ' + (msg || 'not allowed right now.'), 'warn');
+      render();
+      return;
+    }
+    if (!wasOn && destEmpty) game.setWorking(t.type, false); // an OFF bet stays OFF
+    Sound.play('chip');
+    render();
+    toast(name(f.type, f.point) + ' moved to ' + name(t.type, t.point) + ' \u2014 ' + money(amt) + '.');
+    var ch = chipIn(document.querySelector('[data-spot="' + to + '"]'));
+    if (ch && !reduceMotion.matches) restart(ch, 'drop');
   }
 
   function overTray(x, y, rect) {
@@ -1286,7 +1353,7 @@
     endGesture();
     if (g.drag) {
       if (overTray(e.clientX, e.clientY, g.trayRect)) takeDown(g.spot);
-      else render();
+      else moveBet(g.spot, document.elementFromPoint(e.clientX, e.clientY));
       return;
     }
     if (g.held) return;
@@ -1315,6 +1382,7 @@
     clearTimeout(g.timer);
     if (g.drag && g.drag.parentNode) g.drag.parentNode.removeChild(g.drag);
     if (g.src) g.src.style.opacity = '';
+    if (g.hover) g.hover.classList.remove('drop');
     document.body.classList.remove('dragging');
     dom.tray.classList.remove('over');
   }
@@ -1397,7 +1465,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v22 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v23 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +

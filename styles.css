@@ -1054,6 +1054,8 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
 }
 body.dragging .tray-drop { display: grid; background: rgba(255, 215, 100, 0.45); color: #fff; }
 body.dragging .tray.over .tray-drop { background: rgba(255, 215, 100, 0.9); color: #1b1200; }
+/* the spot a dragged chip would land on */
+.spot.drop { outline: 2px solid #f2c34a; outline-offset: -2px; box-shadow: inset 0 0 0 999px rgba(255, 215, 100, 0.22); }
 
 .tchip.sel { z-index: 1; } /* keep the selection ring above tightly packed neighbours */
 
@@ -1255,6 +1257,7 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
 }
 .ghost {
   position: absolute;
+  pointer-events: none;
   transform: translate(-50%, -50%) scale(1.25);
   --cs: 34px;
   opacity: 0.95;
