@@ -182,23 +182,55 @@
   var Sound = {
     ctx: null,
     noise: null,
+    stale: false, // the page was in the background: the next tap rebuilds the audio
+    make: function () {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      this.ctx = new AC();
+      var len = this.ctx.sampleRate * 0.5;
+      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      var d = this.noise.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return true;
+    },
     unlock: function (e) {
       if (e && e.isTrusted === false) return;
       if (navigator.userActivation && !navigator.userActivation.isActive) return;
       try {
-        if (!this.ctx) {
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          this.ctx = new AC();
-          var len = this.ctx.sampleRate * 0.5;
-          this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          var d = this.noise.getChannelData(0);
-          for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        // After a trip to the background iOS can leave the context 'interrupted'
+        // or silently dead while it still says 'running'. A context made inside
+        // a tap always works, so start over once on the first tap back.
+        if (this.ctx && (this.stale || this.ctx.state === 'closed')) {
+          var old = this.ctx;
+          this.ctx = null;
+          try { old.close(); } catch (e1) { /* already gone */ }
         }
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.stale = false;
+        if (!this.ctx && !this.make()) return;
+        // anything but 'running' (suspended, interrupted) needs a resume
+        if (this.ctx.state !== 'running') {
+          var r = this.ctx.resume();
+          if (r && r.catch) r.catch(function () {});
+        }
+        // a silent blip finishes the iOS unlock
+        var c = this.ctx, b = c.createBufferSource();
+        b.buffer = c.createBuffer(1, 1, c.sampleRate);
+        b.connect(c.destination);
+        b.start(0);
       } catch (err) { this.ctx = null; }
     },
-    ready: function () { return ui.sound && this.ctx && this.ctx.state === 'running'; },
+    // Leaving the page: audio is stale. Coming back: try to wake it at once
+    // (works where the browser allows it). The next tap rebuilds it for sure, because
+    // iOS can say 'running' while the sound is dead.
+    away: function () { if (this.ctx) this.stale = true; },
+    back: function () {
+      if (!this.ctx || this.ctx.state === 'running') return;
+      try {
+        var r = this.ctx.resume();
+        if (r && r.catch) r.catch(function () {});
+      } catch (err) { /* the next tap rebuilds it */ }
+    },
+    ready: function () { return ui.sound && this.ctx && this.ctx.state === 'running' && !this.stale; },
     tone: function (freq, t0, dur, type, vol, freqEnd) {
       var c = this.ctx, o = c.createOscillator(), g = c.createGain();
       o.type = type || 'sine';
@@ -1358,7 +1390,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v17 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v20 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1593,6 +1625,12 @@
     ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(function (ev) {
       document.addEventListener(ev, function (e) { Sound.unlock(e); }, { capture: true, passive: true });
     });
+    // audio dies when the page goes to the background: rebuild it on return
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') Sound.away(); else Sound.back();
+    });
+    window.addEventListener('pagehide', function () { Sound.away(); });
+    window.addEventListener('pageshow', function () { Sound.back(); });
     // no pinch / double-tap zoom, no stray scrolling outside the menu
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     document.addEventListener('dblclick', function (e) { e.preventDefault(); });
