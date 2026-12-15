@@ -85,12 +85,16 @@
   min-width: 0;
   font-size: 10.5px;
   font-weight: 700;
+  line-height: 1.2;
   color: rgba(247, 239, 216, 0.75);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   text-align: right;
+  /* two short lines rather than one cut off mid-word on a phone */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
+.roulette-hint[hidden] { display: none; }
 .roulette-nohist { font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
 .roulette-ball-n {
   flex: none;
@@ -144,7 +148,7 @@
   display: grid;
   place-items: center;
   min-width: calc(var(--u) * 0.78);
-  height: calc(var(--u) * 0.66);
+  height: calc(var(--u) * 0.72);
   padding: 0 3px;
   border-radius: calc(var(--u) * 0.2);
   font-size: clamp(11px, calc(var(--u) * 0.4), 22px);
@@ -260,6 +264,11 @@
   animation: toastIn 0.15s ease-out;
 }
 .roulette-pick[hidden] { display: none; }
+/* held number in the lower half: the sheet drops from the top so the covered numbers stay visible */
+.roulette-pick.roulette-pick-top { top: 6px; bottom: auto; }
+.roulette-pick.roulette-pick-left, .roulette-pick.roulette-pick-right { top: 6px; bottom: 6px; width: min(62%, 420px); max-height: none; }
+.roulette-pick.roulette-pick-left { right: auto; }
+.roulette-pick.roulette-pick-right { left: auto; }
 .roulette-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 4px 12px; }
 .roulette-pick-head b { font-size: 13px; color: var(--gold-hi); }
 .roulette-pick-x {
@@ -311,9 +320,10 @@
 .roulette-wheel-wrap.roulette-leaving { animation: rouletteFadeOut 0.26s ease-in forwards; }
 @keyframes rouletteFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rouletteFadeOut { to { opacity: 0; } }
-.roulette-wheel-box { position: relative; width: min(88%, 88cqh, 420px); aspect-ratio: 1; }
+.roulette-wheel-box { position: relative; width: min(88%, 88cqh, 420px); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7); }
 .roulette-felt { container-type: size; }
-.roulette-wheel { display: block; width: 100%; height: 100%; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.7)); }
+/* the shadow sits on the box, not as a filter on the svg: a filter re-rasterises every frame while the wheel turns */
+.roulette-wheel { display: block; width: 100%; height: 100%; }
 .roulette-w-rim { fill: #5a321b; stroke: #2a160b; stroke-width: 2; }
 .roulette-w-track { fill: #3b2212; stroke: #c9a24a; stroke-width: 0.8; }
 .roulette-w-red { fill: #c4231c; }
@@ -376,7 +386,12 @@
   .roulette-hint { font-size: 9.5px; }
 }
 @media (orientation: portrait) and (max-height: 720px) {
-  .roulette-controls { grid-template-rows: 34px 46px; }
+  /* short phones (SE): one row, Spin still the biggest target, so the layout keeps its height */
+  .roulette-controls { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.9fr); grid-template-rows: 48px; }
+  .roulette-controls .ctl { font-size: 10px; letter-spacing: 0.02em; }
+  .roulette-controls .roll { grid-column: auto; font-size: 19px; letter-spacing: 0.1em; }
+  .roulette-hist { min-height: 24px; }
+  .roulette-felt { padding: 5px; gap: 4px; }
 }
 @media (min-width: 600px) and (min-height: 600px) {
   .roulette-controls { grid-template-rows: 44px 60px; }

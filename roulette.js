@@ -223,12 +223,16 @@
     function measure() {
       var W = scroller.clientWidth, H = scroller.clientHeight;
       if (!W || !H) return null;
-      var tall = H >= W;
+      // the orientation whose smaller cell side (the tap target) is bigger; a portrait
+      // screen leans to the stood-up layout, which scrolls (if it must) along the thumb
+      var tallUnit = Math.min(W / 4, H / 14), wideUnit = Math.min(W / 14, H / 4);
+      var portrait = (window.innerHeight || H) >= (window.innerWidth || W);
+      var tall = tallUnit * (portrait ? 1.2 : 1) >= wideUnit;
       var g = { tall: tall };
       if (tall) {
         // across: two outside lanes (half a column each) + three columns; down: zero row + 12 + 2 to 1 row
         var wn = Math.min(W / 4, 120), hn = Math.min(H / 14, wn * 0.8, 64);
-        if (hn < 30) hn = 30; // too short: the felt scrolls rather than shrink the targets further
+        if (hn < 25) hn = 25; // too short: the felt scrolls rather than shrink the targets further
         g.wn = wn; g.hn = hn; g.wo = wn / 2;
         g.w = 4 * wn; g.h = 14 * hn;
         g.unit = Math.min(wn, hn);
@@ -307,7 +311,7 @@
       board.style.marginLeft = g.ox + 'px';
       board.style.marginTop = g.oy + 'px';
       board.style.setProperty('--u', g.unit + 'px');
-      board.style.setProperty('--cs', Math.max(18, Math.min(32, Math.round(g.unit * 0.62))) + 'px');
+      board.style.setProperty('--cs', Math.max(18, Math.min(34, Math.round(g.unit * 0.74))) + 'px');
       Object.keys(cells).forEach(function (k) {
         var c = cells[k], r;
         if (c.dataset.num !== undefined) {
@@ -634,7 +638,7 @@
         var b = el('button', P + 'opt');
         b.type = 'button';
         b.appendChild(el('b', '', betName(d)));
-        b.appendChild(el('span', P + 'opt-nums', d.numbers.map(label).join('·')));
+        b.appendChild(el('span', P + 'opt-nums', d.type === 'line' ? label(d.numbers[0]) + '–' + label(d.numbers[d.numbers.length - 1]) : d.numbers.map(label).join('·')));
         b.appendChild(el('span', P + 'opt-pay', d.pays + ':1'));
         var on = game.getBet(key);
         if (on) b.appendChild(el('span', P + 'opt-on', money(on)));
@@ -645,6 +649,17 @@
         b.addEventListener('click', function () { closePicker(); bet(key); });
         pickGrid.appendChild(b);
       });
+      // the sheet goes on the half of the felt away from the number, so the numbers each option covers stay in sight
+      var held = cells['straight:' + label(n)];
+      if (held) {
+        var hr = held.getBoundingClientRect(), fr = felt.getBoundingClientRect();
+        var wide = ui.geo && !ui.geo.tall;
+        var right = hr.left + hr.width / 2 > fr.left + fr.width / 2;
+        // stood up: top or bottom; laid down (landscape): a full-height sheet on the far side
+        pick.classList.toggle(P + 'pick-top', !wide && hr.top + hr.height / 2 > fr.top + fr.height / 2);
+        pick.classList.toggle(P + 'pick-left', wide && right);
+        pick.classList.toggle(P + 'pick-right', wide && !right);
+      }
       pick.hidden = false;
       renderChips();
       shell.play('tick');
