@@ -450,3 +450,34 @@
 .vpoker-minis[data-cols="1"] .vm-mult { font-size: 13px; }
 .vpoker-minis[data-cols="1"] .vm-name { font-size: 12px; }
 .vm-card { font-size: calc(var(--mw, 18px) * 0.46); }
+
+/* ----- Ultimate X: pay table down the sides, each hand with its multiplier flag ----- */
+.vpoker-mid { display: flex; gap: 4px; min-height: 0; min-width: 0; }
+.vpoker-mid .vpoker-stage { flex: 1 1 0; }
+.vpoker-side { display: none; flex: none; width: 58px; flex-direction: column; justify-content: flex-start; gap: 6px; padding-top: 6px; min-height: 0; }
+.vpoker-felt.ux .vpoker-side { display: flex; }
+.vpoker-felt.ux .vpoker-pay { display: none; }
+.vs-item { position: relative; flex: 1 1 0; min-height: 0; max-height: 70px; display: flex; }
+.vs-box {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  border-radius: 5px; border: 1.5px solid #ffd23a; background: rgba(3, 10, 40, 0.7); overflow: hidden;
+}
+.vs-name { padding: 1px 2px; width: 100%; font-size: 8.5px; font-weight: 800; line-height: 1.05; text-transform: uppercase; color: #fff; background: #1b3a9c; }
+.vs-pay { font-size: 12px; font-weight: 900; line-height: 1.3; color: #ffe25a; font-variant-numeric: tabular-nums; }
+.vs-x {
+  position: absolute; top: -4px; min-width: 22px; padding: 0 3px; border-radius: 999px;
+  font-size: 10px; font-weight: 900; line-height: 15px; text-align: center; color: #3a0b00; background: #ffe25a; box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+}
+.vs-x.big { background: #ff7d6e; color: #fff; }
+.vpoker-side.left .vs-x { left: -5px; }
+.vpoker-side.right .vs-x { right: -5px; }
+.vs-item.made .vs-box { background: #b3121c; border-color: #fff; }
+.vs-item.hit .vs-box { background: #ffe25a; }
+.vs-item.hit .vs-pay { color: #3a0b00; }
+.vs-item.hit { animation: vpokerBlink 0.5s steps(2, jump-none) 4; }
+@media (min-width: 600px) and (min-height: 600px) { .vpoker-side { width: 84px; } .vs-name { font-size: 11px; } .vs-pay { font-size: 16px; } .vs-x { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .vs-item.hit { animation: none !important; } }
+.vpoker-pay { grid-row: 1; }
+.vpoker-bar { grid-row: 2; }
+.vpoker-mid { grid-row: 3; }
+.vpoker-felt.ux .vpoker-hold { font-size: 9.5px; letter-spacing: 0; min-height: 50px; }

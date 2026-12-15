@@ -111,12 +111,23 @@
   var COIN_VALUES = [100, 500, 2500, 10000, 50000]; // cents: $1, $5, $25, $100, $500
   var MAX_COINS = 5;
   var LINE_OPTIONS = [1, 3, 5, 10];   // hands played at once (Triple / Five / Ten Play)
-  // Ultimate X: a winning hand earns a multiplier for the SAME line of the next hand. By category.
-  // Approximations of the published tables, tuned so the game returns roughly 97-99% (not verified against IGT).
+  // Ultimate X: a winning hand earns a multiplier for the SAME line of the next deal. IGT's published
+  // multipliers (wizardofodds.com/games/video-poker/tables/ultimate-x), by category, for 3, 5 and 10 hands.
+  // Jacks or Better uses the 8/6 table (the multipliers do not change with the pay table); Deuces Wild uses
+  // the 25/16/13/4/3/2 table, which has the same shape as this full-pay game. One hand uses the 3-hand column.
   var UX_MULT = {
-    job: [1, 2, 3, 4, 4, 5, 8, 11, 12, 12],
-    deuces: [1, 2, 3, 4, 5, 6, 8, 10, 12, 12, 12],
+    job: {
+      3: [1, 2, 3, 4, 7, 11, 12, 2, 2, 2],
+      5: [1, 2, 3, 4, 7, 11, 12, 3, 2, 2],
+      10: [1, 2, 3, 4, 7, 11, 12, 3, 7, 7],
+    },
+    deuces: {
+      3: [1, 2, 3, 5, 5, 7, 12, 2, 2, 2, 2],
+      5: [1, 2, 3, 5, 5, 7, 12, 3, 2, 2, 2],
+      10: [1, 2, 3, 5, 5, 7, 12, 3, 4, 4, 4],
+    },
   };
+  function uxMult(variant, lines, cat) { return UX_MULT[variant][lines >= 10 ? 10 : lines >= 5 ? 5 : 3][cat]; }
   var MAX_MULT = 12;
 
   /** Pay for a category in coins, for a bet of `coins` coins. */
@@ -412,7 +423,7 @@
     var c = toCents(dollars);
     if (COIN_VALUES.indexOf(c) < 0) return { success: false, message: 'Coins are $1, $5, $25, $100 or $500.' };
     if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
-    if (c !== this._coinValue) this._mults = this._ones(this._lines);
+    if (c !== this._coinValue) this._mults = this._ones(this._lines);   // a new denomination starts over
     this._coinValue = c;
     return { success: true };
   };
@@ -420,7 +431,6 @@
     n = n | 0;
     if (n < 1 || n > MAX_COINS) return { success: false, message: 'Bet 1 to 5 coins.' };
     if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
-    if (n !== this._coins) this._mults = this._ones(this._lines);
     this._coins = n;
     return { success: true };
   };
@@ -435,7 +445,7 @@
   VideoPokerGame.prototype.setUltimate = function (on) {
     if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
     on = !!on;
-    if (on !== this._ux) { this._ux = on; this._mults = this._ones(this._lines); }
+    this._ux = on;   // earned multipliers stay and still pay once, even with it off; they just are not renewed
     return { success: true };
   };
   /** Bet One: one more coin, back to one after five. */
@@ -505,13 +515,13 @@
       for (i = 0; i < 5; i++) if (!this._held[i]) c[i] = stub[k++];
       var cat = EVAL[variant](c[0], c[1], c[2], c[3], c[4]);
       var pay = payFor(variant, cat, this._bet);
-      var mult = ux ? this._mults[l] : 1;
+      var mult = this._mults[l];
       var win = pay * mult * this._coinValue;
-      rows.push({ cards: c, cat: cat, pay: pay, mult: mult, win: win, next: ux && pay > 0 ? UX_MULT[variant][cat] : 1 });
+      rows.push({ cards: c, cat: cat, pay: pay, mult: mult, win: win, next: ux && pay > 0 ? uxMult(variant, this._lines, cat) : 1 });
       totalWin += win;
       totalPay += pay * mult;
     }
-    if (ux) this._mults = rows.map(function (r) { return r.next; });
+    this._mults = rows.map(function (r) { return r.next; });
     this._cards = rows[0].cards.slice();
     this._rows = rows;
     this._balance += totalWin;
@@ -637,7 +647,6 @@
     if (LINE_OPTIONS.indexOf(lines) < 0 || typeof ux !== 'boolean') return false;
     var mults = s.mults === undefined ? null : s.mults;
     if (mults !== null && (!Array.isArray(mults) || mults.length !== lines || !mults.every(function (m) { return isInt(m, 1, MAX_MULT); }))) return false;
-    if (!ux && mults && mults.some(function (m) { return m !== 1; })) return false;
     var rows = s.rows === undefined ? null : s.rows;
     if (!isInt(s.balance, 0) || !isInt(s.initial, 0)) return false;
     if (s.phase !== 'idle' && s.phase !== 'hold') return false;
@@ -673,7 +682,7 @@
         var seen2 = {};
         for (var z = 0; z < 5; z++) { if (!isInt(rw.cards[z], 0, 51) || seen2[rw.cards[z]]) return false; seen2[rw.cards[z]] = 1; }
         if (!isInt(rw.cat, 0, VARIANTS[l.variant].cats.length - 1) || rw.pay !== payFor(l.variant, rw.cat, l.coins)) return false;
-        if (!isInt(rw.mult, 1, MAX_MULT) || (!ux && rw.mult !== 1) || !isInt(rw.next, 1, MAX_MULT)) return false;
+        if (!isInt(rw.mult, 1, MAX_MULT) || !isInt(rw.next, 1, MAX_MULT)) return false;
         if (rw.win !== rw.pay * rw.mult * s.coinValue) return false;
         sum += rw.win;
       }
@@ -714,6 +723,7 @@
   VideoPokerGame.MAX_COINS = MAX_COINS;
   VideoPokerGame.LINE_OPTIONS = LINE_OPTIONS;
   VideoPokerGame.UX_MULT = UX_MULT;
+  VideoPokerGame.uxMult = uxMult;
   VideoPokerGame.RANKS = RANKS;
   VideoPokerGame.SUITS = SUITS;
   VideoPokerGame.RANK_NAMES = RANK_NAMES;

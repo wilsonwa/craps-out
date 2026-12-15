@@ -163,7 +163,16 @@
     dom.minis.setAttribute('aria-label', 'The other hands');
     dom.stage.appendChild(dom.minis);
     dom.miniList = [];
-    felt.appendChild(dom.stage);
+    // Ultimate X: the pay table moves to the two sides of the hands, each hand with its multiplier flag
+    dom.mid = el('div', 'vpoker-mid');
+    dom.sideL = el('div', 'vpoker-side left');
+    dom.sideR = el('div', 'vpoker-side right');
+    dom.sideL.setAttribute('aria-hidden', 'true');
+    dom.sideR.setAttribute('aria-hidden', 'true');
+    dom.mid.appendChild(dom.sideL);
+    dom.mid.appendChild(dom.stage);
+    dom.mid.appendChild(dom.sideR);
+    felt.appendChild(dom.mid);
     root.appendChild(felt);
 
     var controls = el('section', 'game-controls vpoker-controls');
@@ -308,7 +317,7 @@
       'Jacks or Better 9/6: a pair of jacks or better is the lowest paying hand. With perfect play the game returns 99.54% (house edge 0.46%). Simple strategy, take the first that applies: a pat royal, straight flush or four of a kind; four to a royal (even breaking a flush or straight); a pat full house, flush, straight or three of a kind; four to a straight flush; two pair; a high pair (jacks or better); three to a royal; four to a flush; a low pair; four to an outside straight; two suited high cards; three to a straight flush; two unsuited high cards (the lowest two if you have three); 10 with a suited J, Q or K; one high card; otherwise draw five.',
       'Deuces Wild (full pay): every 2 is wild and the lowest paying hand is three of a kind. With perfect play it returns 100.76%, one of the few casino games where the player has the edge. Never throw away a deuce. With three deuces, keep only a wild royal or five of a kind besides them; with two, keep four of a kind or better or four to a royal, otherwise just the deuces. With no deuce, hold any paying hand (from two pair keep only one pair), four to a royal, four to a straight flush, three to a royal, four to a flush, then a pair, before drawing to straights.',
       'Multi-hand play (3, 5 or 10 hands): one deal, and the cards you hold are kept on every hand. Each hand then draws its own replacements from a fresh deck, and every hand is paid separately. The bet is per hand, so ten hands at five coins is fifty coins.',
-      'Ultimate X: the bet is doubled, and every winning hand earns a multiplier (up to 12x) on the same hand of the NEXT deal, which multiplies that hand\'s win. The multipliers show on each hand. They are lost on a losing hand, and also if you change the coin, coins, hands or game. The best hold depends on the multipliers, so the hold coach switches off in this mode. The multipliers are my own approximation of the casino tables, tuned to return roughly 97 to 99%.',
+      'Ultimate X: the bet is doubled, and every winning hand earns a multiplier on the same hand of the NEXT deal, which multiplies that hand\'s win (a pair of jacks paying 5 coins at 4x pays 20). The multiplier flags are on the pay table down the sides. A losing hand earns none. Earned multipliers still pay if you turn Ultimate X off, but only once, and are lost if you change the coin value, hands or game. They are bigger the more hands you play on some hands (see the flags). These are IGT\'s published tables; Jacks or Better uses the 8/6 table for its multipliers and Deuces Wild the 25/16/13/4/3/2 table, and one hand uses the three-hand column. The best hold depends on the multipliers, so the hold coach switches off in this mode.',
       'Turn on the hold coach to check every decision exactly. It counts mistakes and what they cost in the session stats above.',
     ].forEach(function (t) { secRules.appendChild(el('p', 'small', t)); });
 
@@ -383,6 +392,39 @@
       dom.pay.appendChild(body);
     }
 
+    function buildSides() {
+      var variant = game.getVariant(), v = G.VARIANTS[variant];
+      dom.sideL.innerHTML = '';
+      dom.sideR.innerHTML = '';
+      dom.sideItems = {};
+      var cats = payRows(variant), half = Math.floor(cats.length / 2);
+      cats.forEach(function (cat, i) {
+        var item = el('div', 'vs-item');
+        var box = el('div', 'vs-box');
+        var name = el('span', 'vs-name', v.cats[cat][0]);
+        var pay = el('span', 'vs-pay', '');
+        box.appendChild(name);
+        box.appendChild(pay);
+        var mx = G.uxMult(variant, game.getLines(), cat);
+        var flag = el('span', 'vs-x', '×' + mx);
+        if (mx >= 8) flag.classList.add('big');
+        item.appendChild(box);
+        item.appendChild(flag);
+        (i < half ? dom.sideL : dom.sideR).appendChild(item);
+        dom.sideItems[cat] = { item: item, pay: pay };
+      });
+      dom.sides = variant + game.getLines();
+    }
+    function renderSides(st, hold, made, r) {
+      if (dom.sides !== st.variant + st.lines) buildSides();
+      Object.keys(dom.sideItems).forEach(function (k) {
+        var cat = +k, S = dom.sideItems[k];
+        setText(S.pay, String(G.payFor(st.variant, cat, st.coins)));
+        S.item.classList.toggle('made', hold && cat === made);
+        S.item.classList.toggle('hit', !hold && !!r && r.rows && r.rows.some(function (x) { return x.cat === cat && x.pay > 0; }));
+      });
+    }
+
     function render() {
       var st = game.getState();
       if (dom.pay.dataset.variant !== st.variant) buildPayTable();
@@ -408,6 +450,9 @@
         row.tr.classList.toggle('hit', !hold && !!r && r.cat === cat && r.pay > 0);
         row.cells.forEach(function (td, i) { td.classList.toggle('on', i + 1 === st.coins); });
       });
+
+      felt.classList.toggle('ux', st.ultimate);
+      if (st.ultimate) renderSides(st, hold, made, r);
 
       // the bar over the cards
       setText(dom.title, V().name);
@@ -529,13 +574,13 @@
         M.box.classList.toggle('win', !!row && row.pay > 0);
         setText(M.name, row && row.pay > 0 ? (dom.minis.dataset.cols === '1' ? row.name + ' · ' : '') + money(row.win) : '');
         M.box.title = row && row.pay > 0 ? row.name : '';
-        var m = st.ultimate ? st.mults[line] : 1;
-        setText(M.mult, st.ultimate && m > 1 ? 'NEXT ×' + m : '');
+        var m = st.mults[line];
+        setText(M.mult, m > 1 ? 'NEXT ×' + m : '');
         M.mult.classList.toggle('big', m >= 5);
       }
-      var m0 = st.ultimate ? st.mults[0] : 1;
-      dom.mult.hidden = !st.ultimate;
-      setText(dom.mult, st.ultimate ? (m0 > 1 ? 'NEXT ×' + m0 : 'Ultimate X') : '');
+      var m0 = st.mults[0];
+      dom.mult.hidden = !st.ultimate && m0 === 1;
+      setText(dom.mult, m0 > 1 ? 'NEXT ×' + m0 : st.ultimate ? 'Ultimate X' : '');
       dom.mult.classList.toggle('big', m0 >= 5);
     }
 
@@ -829,6 +874,8 @@
       if (!r.success) { ctx.toast(r.message, 'warn'); return; }
       shell.play('chip');
       render();
+      fit();
+      requestAnimationFrame(fit);
       if (menu.isOpen()) renderMenu();
       ctx.changed();
     }

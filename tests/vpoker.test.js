@@ -943,13 +943,13 @@ test('Ultimate X: bet doubles, winning hand sets the next multiplier, a loss cle
   g.setHolds(31);
   var r = g.draw();
   assert.strictEqual(r.win, 45);                       // full house, multiplier still 1
-  assert.deepStrictEqual(g.getMults(), [G.UX_MULT.job[6]]);
+  assert.deepStrictEqual(g.getMults(), [G.uxMult('job', 1, 6)]);
   g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
   g.deal();
   g.setHolds(31);
   r = g.draw();
-  assert.strictEqual(r.rows[0].mult, G.UX_MULT.job[6]);
-  assert.strictEqual(r.win, 45 * G.UX_MULT.job[6]);
+  assert.strictEqual(r.rows[0].mult, G.uxMult('job', 1, 6));
+  assert.strictEqual(r.win, 45 * G.uxMult('job', 1, 6));
   g.stack(['2s', '5h', '9c', 'Jd', 'Ks', '3c', '4d', '6h', '7s']);
   g.deal();
   g.setHolds(0);
@@ -958,13 +958,31 @@ test('Ultimate X: bet doubles, winning hand sets the next multiplier, a loss cle
   assert.ok(g.getMults()[0] >= 1);
 });
 
-test('Ultimate X: changing coins or turning it off resets multipliers', function () {
+test('Ultimate X: an earned multiplier survives turning Ultimate X off, pays once, and is not renewed', function () {
   var g = new G(1000, { coinValue: 1, coins: 5, ultimate: true, rng: mulberry32(24) });
   g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
   g.deal(); g.setHolds(31); g.draw();
-  assert.ok(g.getMults()[0] > 1);
-  g.setCoins(4);
+  assert.strictEqual(g.getMults()[0], 12);
+  g.setUltimate(false);
+  assert.strictEqual(g.getMults()[0], 12);
+  g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
+  g.deal(); g.setHolds(31);
+  var r = g.draw();
+  assert.strictEqual(r.win, 9 * 5 * 12);
   assert.deepStrictEqual(g.getMults(), [1]);
+  g.setUltimate(true);
+  g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
+  g.deal(); g.setHolds(31); g.draw();
+  g.setCoinValue(5);
+  assert.deepStrictEqual(g.getMults(), [1]);   // a new denomination starts over
+});
+
+test('Ultimate X multipliers follow the published table for the number of hands', function () {
+  assert.strictEqual(G.uxMult('job', 3, 7), 2);
+  assert.strictEqual(G.uxMult('job', 5, 7), 3);
+  assert.strictEqual(G.uxMult('job', 10, 8), 7);
+  assert.strictEqual(G.uxMult('job', 10, 6), 12);
+  assert.strictEqual(G.uxMult('deuces', 10, 10), 4);
 });
 
 test('Ultimate X with several hands: each line carries its own multiplier', function () {
@@ -1000,7 +1018,7 @@ test('restore rejects a bad multi-hand snapshot', function () {
    ['mults length', function (s) { s.mults = [1]; }],
    ['row win', function (s) { s.rows[1].win += 100; }],
    ['rows missing', function (s) { s.rows = null; }],
-   ['mult without Ultimate X', function (s) { s.mults = [2, 1, 1]; }]
+   ['mult too big', function (s) { s.mults = [13, 1, 1]; }]
   ].forEach(function (c) {
     bad = clone(base); c[1](bad);
     assert.strictEqual(new G(1).restore(bad), false, c[0]);
