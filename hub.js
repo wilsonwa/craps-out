@@ -27,8 +27,8 @@
   var GAMES = [
     { id: 'craps', name: 'Craps', icon: '\uD83C\uDFB2', blurb: 'Pass line, odds and place bets. Standard or crapless table.', builtin: true },
     { id: 'bj', name: 'Blackjack', icon: '\uD83C\uDCA1', blurb: 'Up to three hands, strategy coach, card-counting trainer.', builtin: true },
-    { id: 'roulette', name: 'Roulette', icon: '\u25CE', blurb: 'European wheel. Straight-ups, splits, streets, dozens and more.' },
-    { id: 'baccarat', name: 'Baccarat', icon: '\u2660', blurb: 'Punto Banco. Player, Banker or Tie, with a bead road.' },
+    { id: 'roulette', name: 'Roulette', icon: '\u25CE', blurb: 'European or American wheel. Straight-ups, splits, streets, dozens and more.' },
+    { id: 'baccarat', name: 'Baccarat', icon: '\u2660', blurb: 'Punto Banco. Player, Banker or Tie, with a bead plate and big road.' },
     { id: 'holdem', name: 'Texas Hold\u2019em', icon: '\u2665', blurb: 'No-limit hold\u2019em against computer players.' },
     { id: 'vpoker', name: 'Video Poker', icon: '\u2666', blurb: 'Jacks or Better and Deuces Wild, with a hold coach.' },
   ];

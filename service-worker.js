@@ -1,4 +1,4 @@
-const CACHE = 'craps-v24-hub';
+const CACHE = 'craps-v25-games';
 const ASSETS = [
   '.',
   'index.html',
@@ -11,6 +11,18 @@ const ASSETS = [
   'blackjack.css',
   'blackjack-engine.js',
   'blackjack.js',
+  'roulette.css',
+  'roulette-engine.js',
+  'roulette.js',
+  'baccarat.css',
+  'baccarat-engine.js',
+  'baccarat.js',
+  'holdem.css',
+  'holdem-engine.js',
+  'holdem.js',
+  'vpoker.css',
+  'vpoker-engine.js',
+  'vpoker.js',
   'manifest.json',
   'icons/icon.svg',
   'icons/icon-192.png',
