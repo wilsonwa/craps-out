@@ -1,0 +1,447 @@
+/* =====================================================================
+   Texas Hold'em table (hub game "holdem"). Every rule is scoped to
+   #g-holdem or prefixed .holdem-. Card, seat and plate sizes come from
+   holdem.js (--bw board card, --sw bot card, --hw your card, --pw seat
+   plate width), fitted to the felt.
+   ===================================================================== */
+
+#g-holdem {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "meters" "felt" "controls";
+}
+
+/* ----- the felt and the oval table ----- */
+.holdem-felt {
+  grid-area: felt;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  isolation: isolate;   /* the seats' z-index stays under the menu sheet */
+}
+.holdem-oval {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 6%;
+  bottom: 13%;
+  border-radius: 50%;
+  background: radial-gradient(120% 90% at 50% 40%, var(--felt-1) 0%, var(--felt-2) 55%, var(--felt-3) 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.35),
+    inset 0 0 30px rgba(0, 0, 0, 0.55),
+    0 0 0 6px var(--rail-1),
+    0 0 0 7px #6b4426,
+    0 0 0 10px var(--rail-2),
+    0 8px 18px rgba(0, 0, 0, 0.75);
+}
+.holdem-oval::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(232, 199, 112, 0.28);
+  pointer-events: none;
+}
+.holdem-felt.wide .holdem-oval { left: 8%; right: 8%; top: 9%; bottom: 12%; }
+
+/* ----- the middle: pot, board, message ----- */
+.holdem-center {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: 74%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 1;
+}
+.holdem-pot {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgba(8, 5, 3, 0.62);
+  border: 1px solid rgba(217, 180, 91, 0.5);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+.holdem-board { --cw: var(--bw, 44px); display: flex; gap: calc(var(--cw) * 0.08); }
+.holdem-msg {
+  min-height: 16px;
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.holdem-msg.you { color: var(--gold-hi); }
+.holdem-msg.pos { color: var(--win); }
+.holdem-msg.neg { color: #ff9c94; }
+
+/* ----- cards ----- */
+.holdem-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--cw, 40px);
+  height: calc(var(--cw, 40px) * 1.4);
+  border-radius: calc(var(--cw, 40px) * 0.1);
+  background: linear-gradient(160deg, #ffffff, #f3eee0);
+  color: #17120d;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+.holdem-card.red { color: #c9151c; }
+.holdem-card b {
+  position: absolute;
+  top: 5%;
+  left: 7%;
+  font-size: calc(var(--cw, 40px) * 0.38);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.holdem-card.ten b { font-size: calc(var(--cw, 40px) * 0.32); letter-spacing: -0.1em; left: 4%; top: 6%; }
+.holdem-card i {
+  position: absolute;
+  top: 33%;
+  left: 8%;
+  font-size: calc(var(--cw, 40px) * 0.3);
+  line-height: 1;
+  font-style: normal;
+}
+.holdem-card em {
+  position: absolute;
+  right: 7%;
+  bottom: 5%;
+  font-size: calc(var(--cw, 40px) * 0.6);
+  line-height: 1;
+  font-style: normal;
+}
+.holdem-card.back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 12%, transparent 13%),
+    repeating-linear-gradient(45deg, #8f1212 0 3px, #b01a1a 3px 6px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #fbf6e8, inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+}
+.holdem-card.slot {
+  background: rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 0 0 1.5px rgba(232, 199, 112, 0.28);
+}
+.holdem-card.dim { filter: brightness(0.55) saturate(0.6); }
+.holdem-card.lit { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 10px rgba(255, 215, 100, 0.8); }
+.holdem-card.in { animation: holdemDeal 0.32s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.holdem-card.flip { animation: holdemFlip 0.34s ease-out both; }
+@keyframes holdemDeal { from { transform: translateY(-40px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes holdemFlip { from { transform: scaleX(0); } to { transform: none; } }
+
+/* ----- seats ----- */
+.holdem-seat {
+  position: absolute;
+  width: var(--pw, 86px);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+  transition: opacity 0.25s;
+}
+.holdem-hole {
+  --cw: var(--sw, 24px);
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--cw) * 1.4);
+  margin-bottom: calc(var(--cw) * -0.35);
+}
+.holdem-hole .holdem-card + .holdem-card { margin-left: calc(var(--cw) * -0.45); transform: rotate(6deg); }
+.holdem-hole .holdem-card:first-child { transform: rotate(-4deg); }
+.holdem-hole.up { --cw: calc(var(--sw, 24px) * 1.3); }
+.holdem-hole.up .holdem-card + .holdem-card { margin-left: calc(var(--cw) * -0.25); }
+.holdem-seat.hero .holdem-hole { --cw: var(--hw, 50px); margin-bottom: calc(var(--cw) * -0.18); }
+.holdem-seat.hero .holdem-hole .holdem-card + .holdem-card { margin-left: calc(var(--cw) * -0.12); transform: rotate(4deg); }
+.holdem-seat.hero .holdem-hole .holdem-card:first-child { transform: rotate(-3deg); }
+
+.holdem-plate {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 999px;
+  background: linear-gradient(#2c2520, #110d0a);
+  border: 1px solid rgba(217, 180, 91, 0.55);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.holdem-ava {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  line-height: 1;
+  background: radial-gradient(circle at 40% 35%, #3d6b4f, #16281d);
+  box-shadow: inset 0 0 0 1px rgba(232, 199, 112, 0.5);
+}
+.holdem-seat.hero .holdem-ava { color: var(--gold-hi); font-size: 15px; }
+.holdem-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
+.holdem-name { font-size: 10.5px; font-weight: 700; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.holdem-stack { font-size: 11.5px; font-weight: 800; color: #ffd76a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.holdem-seat.turn .holdem-plate {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 2px rgba(246, 226, 160, 0.55), 0 0 14px rgba(255, 215, 100, 0.65);
+}
+.holdem-seat.thinking .holdem-plate { animation: holdemThink 1.1s ease-in-out infinite; }
+@keyframes holdemThink { 50% { box-shadow: 0 0 0 2px rgba(246, 226, 160, 0.25), 0 0 4px rgba(255, 215, 100, 0.3); } }
+.holdem-seat.folded { opacity: 0.42; }
+.holdem-seat.won .holdem-plate { border-color: var(--win); box-shadow: 0 0 0 2px rgba(69, 224, 124, 0.5), 0 0 14px rgba(69, 224, 124, 0.6); }
+
+.holdem-tag {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, 2px);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(8, 5, 3, 0.8);
+  border: 1px solid rgba(217, 180, 91, 0.45);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cream);
+  white-space: nowrap;
+  z-index: 2;
+}
+.holdem-tag.raise { color: #ffd76a; border-color: #ffd76a; }
+.holdem-tag.allin { color: #fff; background: #a3261d; border-color: #ffb3a8; }
+.holdem-tag.fold { color: var(--cream-dim); }
+.holdem-tag.win { color: #062b12; background: var(--win); border-color: #b8ffd0; font-size: 10.5px; }
+.holdem-tag.hand { color: var(--gold-hi); text-transform: none; letter-spacing: 0; }
+
+/* ----- bets and the dealer button ----- */
+.holdem-bet {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 2px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffd76a;
+  white-space: nowrap;
+  z-index: 1;
+}
+.holdem-bet .chip { --cs: 16px; }
+.holdem-chipslot { display: flex; }
+.holdem-dealer {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: #1b1200;
+  background: linear-gradient(#ffffff, #d9d2c2);
+  box-shadow: 0 0 0 1.5px #8f6d27, 0 2px 4px rgba(0, 0, 0, 0.7);
+  z-index: 3;
+  transition: left 0.45s ease, top 0.45s ease;
+}
+
+/* ----- the action bar ----- */
+.holdem-controls { grid-area: controls; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.holdem-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; }
+.holdem-controls button:disabled:active { transform: none; }
+.holdem-coach {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(8, 5, 3, 0.62);
+  border: 1px solid rgba(217, 180, 91, 0.45);
+  font-size: 11px;
+  line-height: 1.3;
+  min-height: 38px;
+}
+.holdem-coach .hc-1 { font-weight: 800; color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.holdem-coach .hc-2 { color: var(--cream); }
+.holdem-coach.idle .hc-2 { color: var(--cream-dim); }
+.holdem-coach.rec-fold { border-color: #ff9c94; }
+.holdem-coach.rec-fold .hc-2 { color: #ffb0a8; }
+.holdem-coach.rec-raise, .holdem-coach.rec-bet { border-color: var(--win); }
+.holdem-coach.rec-raise .hc-2, .holdem-coach.rec-bet .hc-2 { color: #9df5bb; }
+
+.holdem-sizer { display: flex; flex-direction: column; gap: 5px; }
+.holdem-sizer.off { visibility: hidden; }
+.holdem-quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.holdem-quick .ctl { height: 34px; font-size: 10.5px; letter-spacing: 0.02em; }
+.holdem-slide { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px minmax(70px, auto); gap: 6px; align-items: center; height: 34px; }
+.holdem-step { height: 34px; font-size: 18px; }
+.holdem-readout {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffd76a;
+  text-align: right;
+  white-space: nowrap;
+}
+#g-holdem input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  background: transparent;
+  touch-action: none;
+}
+#g-holdem input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f2c34a var(--fill, 0%), rgba(255, 255, 255, 0.15) var(--fill, 0%));
+  border: 1px solid rgba(217, 180, 91, 0.5);
+}
+#g-holdem input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f2c34a var(--fill, 0%), rgba(255, 255, 255, 0.15) var(--fill, 0%));
+  border: 1px solid rgba(217, 180, 91, 0.5);
+}
+#g-holdem input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16);
+  border: 1px solid #fff3c0;
+  box-shadow: 0 0 0 2px #6b4a0c, 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+#g-holdem input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16);
+  border: 1px solid #fff3c0;
+}
+#g-holdem input[type="range"]:disabled { opacity: 0.35; }
+
+.holdem-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.holdem-act { height: 52px; flex-direction: column; gap: 1px; padding: 0 4px; }
+.holdem-act .hv { font-size: 14px; letter-spacing: 0.08em; }
+.holdem-act .ha { font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; color: #ffd76a; }
+.holdem-act .ha:empty { display: none; }
+.holdem-act.fold { background: linear-gradient(#7c2a22, #3d110c); border-color: #ff9d8f; }
+.holdem-act.raise {
+  color: #2a1800;
+  background: linear-gradient(#fff0b0, #f2c34a 45%, #c48a16);
+  border-color: #fff3c0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), 0 0 0 2px #6b4a0c, 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+.holdem-act.raise .ha { color: #4a2a00; }
+.holdem-act.hint { outline: 2px solid var(--win); outline-offset: 2px; }
+
+.holdem-between { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; height: 52px; }
+.holdem-between.two { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.holdem-between .roll { font-size: 21px; }
+.holdem-rebuy { font-size: 11px; }
+
+/* ----- menu bits ----- */
+.holdem-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.holdem-seg { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.holdem-seg button {
+  min-width: 42px;
+  min-height: 38px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cream);
+  background: linear-gradient(#4a4540, #24201c);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+}
+.holdem-seg button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+.holdem-seg button:disabled { opacity: 0.4; }
+.holdem-wide { width: 100%; }
+.holdem-players .rl-n { font-size: 16px; }
+
+/* ===================================================================
+   Landscape: the table on the left, meters and actions on a rail
+   =================================================================== */
+@media (orientation: landscape) {
+  #g-holdem {
+    max-width: 1180px;
+    max-height: 760px;
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "felt meters"
+      "felt ."
+      "felt controls";
+  }
+  .holdem-felt.wide .holdem-seat.hero { flex-direction: row; width: auto; gap: 6px; }
+  .holdem-felt.wide .holdem-seat.hero .holdem-hole { margin: 0; }
+  .holdem-felt.wide .holdem-seat.hero .holdem-plate { width: var(--pw, 96px); }
+  .holdem-act { height: 48px; }
+  .holdem-coach .hc-1 { white-space: normal; }
+  .holdem-act .hv { font-size: 12px; letter-spacing: 0.04em; }
+  .holdem-act .ha { font-size: 12px; }
+  .holdem-quick .ctl { font-size: 9.5px; padding: 0; }
+  .holdem-slide { grid-template-columns: 32px minmax(0, 1fr) 32px; grid-template-rows: auto auto; height: auto; row-gap: 0; }
+  .holdem-readout { grid-column: 1 / -1; text-align: center; font-size: 14px; line-height: 1.1; }
+  .holdem-step { height: 30px; }
+}
+@media (orientation: landscape) and (max-height: 479px) {
+  .holdem-coach { font-size: 10px; min-height: 34px; padding: 2px 6px; }
+  .holdem-quick .ctl { height: 30px; }
+  #g-holdem input[type="range"] { height: 30px; }
+  .holdem-act { height: 44px; }
+  .holdem-between { height: 46px; }
+  .holdem-ava { width: 22px; height: 22px; font-size: 13px; }
+  .holdem-name { font-size: 9.5px; }
+  .holdem-stack { font-size: 10.5px; }
+  .holdem-msg { font-size: 11.5px; min-height: 14px; }
+  .holdem-pot { font-size: 11px; }
+}
+
+/* ===================================================================
+   Size tuning
+   =================================================================== */
+@media (orientation: portrait) and (max-height: 720px) {
+  .holdem-quick .ctl, .holdem-step { height: 30px; }
+  .holdem-slide, #g-holdem input[type="range"] { height: 30px; }
+  .holdem-act, .holdem-between { height: 46px; }
+  .holdem-coach { min-height: 34px; font-size: 10.5px; }
+}
+@media (min-width: 600px) and (min-height: 600px) {
+  .holdem-ava { width: 32px; height: 32px; font-size: 20px; }
+  .holdem-name { font-size: 12.5px; }
+  .holdem-stack { font-size: 13.5px; }
+  .holdem-msg { font-size: 15px; }
+  .holdem-pot { font-size: 14px; }
+  .holdem-tag { font-size: 11px; }
+  .holdem-bet { font-size: 13px; }
+  .holdem-bet .chip { --cs: 20px; }
+  .holdem-dealer { width: 26px; height: 26px; margin: -13px 0 0 -13px; font-size: 14px; }
+  .holdem-coach { font-size: 12.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holdem-card.in, .holdem-card.flip, .holdem-seat.thinking .holdem-plate { animation: none !important; }
+  .holdem-dealer, .holdem-seat { transition: none; }
+}
