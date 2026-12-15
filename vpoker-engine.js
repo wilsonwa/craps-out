@@ -108,7 +108,7 @@
     },
   };
   var VARIANT_IDS = ['job', 'deuces'];
-  var COIN_VALUES = [100, 500, 2500, 10000]; // cents: $1, $5, $25, $100
+  var COIN_VALUES = [100, 500, 2500, 10000, 50000]; // cents: $1, $5, $25, $100, $500
   var MAX_COINS = 5;
 
   /** Pay for a category in coins, for a bet of `coins` coins. */
@@ -394,7 +394,7 @@
   };
   VideoPokerGame.prototype.setCoinValue = function (dollars) {
     var c = toCents(dollars);
-    if (COIN_VALUES.indexOf(c) < 0) return { success: false, message: 'Coins are $1, $5, $25 or $100.' };
+    if (COIN_VALUES.indexOf(c) < 0) return { success: false, message: 'Coins are $1, $5, $25, $100 or $500.' };
     if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
     this._coinValue = c;
     return { success: true };

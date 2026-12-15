@@ -157,13 +157,27 @@
 
     var controls = el('section', 'game-controls vpoker-controls');
     controls.setAttribute('aria-label', 'Controls');
-    dom.coinBtn = btn('ctl vpoker-coinbtn', '');
-    dom.coinBtn.setAttribute('aria-label', 'Coin value');
-    dom.betOne = btn('ctl', 'Bet One');
-    dom.maxBet = btn('ctl', 'Max Bet');
+    // like a real machine: coin value row, credits (1-5) row, then Max Bet and Deal
+    dom.coinBtns = [];
+    G.COIN_VALUES.forEach(function (d) {
+      var b = btn('ctl vpoker-den', money(d));
+      b.setAttribute('aria-label', 'Coin ' + money(d));
+      b.addEventListener('click', function () { onCoin(d); });
+      controls.appendChild(b);
+      dom.coinBtns.push({ b: b, d: d });
+    });
+    dom.credBtns = [];
+    for (var cn = 1; cn <= G.MAX_COINS; cn++) {
+      (function (n) {
+        var b = btn('ctl vpoker-cred', String(n));
+        b.setAttribute('aria-label', 'Bet ' + n + (n === 1 ? ' credit' : ' credits'));
+        b.addEventListener('click', function () { onCoins(n); });
+        controls.appendChild(b);
+        dom.credBtns.push({ b: b, n: n });
+      })(cn);
+    }
+    dom.maxBet = btn('ctl vpoker-max', 'Max Bet');
     dom.deal = btn('roll vpoker-deal', 'Deal');
-    controls.appendChild(dom.coinBtn);
-    controls.appendChild(dom.betOne);
     controls.appendChild(dom.maxBet);
     controls.appendChild(dom.deal);
     root.appendChild(controls);
@@ -405,11 +419,18 @@
       var idle = !hold;
       setText(dom.deal, hold ? 'Draw' : 'Deal');
       dom.deal.disabled = ui.busy;
-      dom.betOne.disabled = ui.busy || !idle;
       dom.maxBet.disabled = ui.busy || !idle;
-      dom.coinBtn.disabled = ui.busy || !idle;
-      setText(dom.coinBtn, 'Coin ' + money(st.coinValue));
-      setText(dom.betOne, 'Bet One · ' + st.coins);
+      dom.coinBtns.forEach(function (o) {
+        o.b.disabled = ui.busy || !idle;
+        o.b.setAttribute('aria-pressed', o.d === st.coinValue ? 'true' : 'false');
+        o.b.classList.toggle('on', o.d === st.coinValue);
+      });
+      dom.credBtns.forEach(function (o) {
+        var cur = st.coins;
+        o.b.disabled = ui.busy || !idle;
+        o.b.setAttribute('aria-pressed', o.n === cur ? 'true' : 'false');
+        o.b.classList.toggle('on', o.n === cur);
+      });
       if (menu.isOpen()) renderMenu();
     }
 
@@ -459,7 +480,7 @@
       if (!visible()) return;
       var w = dom.hand.clientWidth, h = dom.hand.clientHeight;
       if (!w || !h) return;
-      var holdH = dom.slots[0].hold.offsetHeight || 40;
+      var holdH = dom.slots[0].hold.offsetHeight || 56;
       var gap = Math.max(4, Math.min(10, w * 0.018));
       var byW = (w - gap * 4 - 4) / 5;
       var byH = (h - holdH - 22) / 1.4;
@@ -656,6 +677,14 @@
       render();
       ctx.changed();
     }
+    function onCoins(n) {
+      if (ui.busy || game.getPhase() !== 'idle') return;
+      var r = game.setCoins(n);
+      if (!r.success) { ctx.toast(r.message, 'warn'); return; }
+      shell.play('chip');
+      render();
+      ctx.changed();
+    }
     function onMaxBet() {
       if (ui.busy || game.getPhase() !== 'idle') return;
       game.setCoins(G.MAX_COINS);
@@ -710,9 +739,7 @@
     }
 
     dom.deal.addEventListener('click', onDeal);
-    dom.betOne.addEventListener('click', onBetOne);
     dom.maxBet.addEventListener('click', onMaxBet);
-    dom.coinBtn.addEventListener('click', onCoinCycle);
 
     document.addEventListener('keydown', function (e) {
       if (!visible() || menu.isOpen() || !coachBox.hidden) return;
