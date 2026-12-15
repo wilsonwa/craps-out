@@ -631,12 +631,26 @@
 
     // ----- card size: fit three cards across each hand box -----
     function fit() {
+      // a short portrait felt (small phone, or a tall notch and home bar) drops
+      // the printed arc and tucks the totals beside the hand names, so the
+      // cards keep a readable size. Felt height does not depend on this class.
+      var fh = dom.felt.clientHeight;
+      if (fh) dom.felt.classList.toggle('baccarat-tight', fh < 340);
       var w = dom.hands.clientWidth, h = dom.hands.clientHeight;
       if (!w || !h) return;
       var label = dom.player.box.querySelector('.baccarat-who').offsetHeight || 12;
-      var tot = 22;
+      var tot = dom.felt.classList.contains('baccarat-tight') && window.innerHeight > window.innerWidth ? 0 : 22;
       var byW = (w / 2 - 14) / 2.8;
-      var byH = (h - label - tot - 10) / 1.4;
+      // with the total tucked up top, leave room for the lower third card too
+      var byH = tot ? (h - label - tot - 10) / 1.4 : (h - label - 8) / 1.68;
+      if (getComputedStyle(dom.player.box).flexDirection === 'row') {
+        // phone landscape: name (turned on its side), cards and total lie in a
+        // row, so the name and total take width, not height; the third card
+        // sits 0.28 of a card lower
+        var who = dom.player.box.querySelector('.baccarat-who').offsetWidth || 12;
+        byW = (w / 2 - who - 38 - 18) / 2.72;
+        byH = (h - 8) / 1.68;
+      }
       var cw = Math.max(22, Math.min(byW, byH, 86));
       dom.felt.style.setProperty('--cw', Math.floor(cw) + 'px');
     }
