@@ -664,7 +664,16 @@ button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 1px; }
 }
 .box .lay.has-bet .lbl, .box .place.has-bet .lbl, .prop.has-bet .lbl { letter-spacing: 0.01em; }
 .prop.has-bet .lbl { font-size: 9px; }
-.prop.has-bet[data-spot^="hard"] .dice-pair { display: none; }
+/* a prop holding a bet keeps two short lines beside the chip: hardways show
+   their dice (not the "Hard 4" text, which wrapped into three lines), the
+   horn numbers their digit; the payout stays readable under it */
+.prop.has-bet[data-spot^="hard"] .lbl,
+.prop.has-bet[data-spot^="horn-"] .dice-pair { display: none; }
+.prop.has-bet { padding-left: 2px; }
+.prop.has-bet .pay { letter-spacing: 0; font-size: 8px; }
+.prop.has-bet .dice-pair { gap: 1px; }
+.prop.has-bet .mdie { width: 11.5px; height: 11.5px; padding: 1px; }
+.prop.has-bet .mdie i { width: 2.4px; height: 2.4px; }
 .prop .chip { --cs: 21px; }
 .puck-slot { display: flex; }
 .puck-slot:empty { display: none; }
@@ -708,7 +717,8 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
 }
 .mode-msg.warn { color: #ffc2a8; }
 /* don't pass bar on a crapless table: says why a come-out 7 loses it */
-.dp-note { font-size: 0.85em; letter-spacing: 0.02em; text-transform: none; }
+/* its own line under "Don't Pass" (inline, it wrapped mid-phrase) */
+.dp-note { display: block; margin-top: 1px; font-size: 0.85em; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; }
 
 /* ----- puck ----- */
 .puck {
@@ -1524,12 +1534,45 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
   .fnums b.ring { width: 21px; height: 21px; font-size: 12px; }
   .ctl { font-size: 10px; letter-spacing: 0.03em; }
   .roll { font-size: 21px; }
+  /* bonus row holding bets: a slimmer chip tucked to the edge, so "All 150 to 1"
+     stays on one line instead of wrapping into the "n of 10" counter */
+  #app .bonus { grid-template-columns: 1.2fr 1fr 1.2fr; }
+  #app .bonus-spot.has-bet { padding-right: 25px; }
+  #app .bonus-spot .chip { --cs: 22px; }
+  #app .bonus-spot .cs { right: 2px; }
+  #app .all-spot { column-gap: 3px; }
+  #app .all-spot .pay { letter-spacing: 0; }
 }
 /* Short portrait windows */
 @media (orientation: portrait) and (max-height: 760px) {
   :root { --die: 40px; --tray-chip: min(40px, calc((100vw - 96px) / 7.3)); }
   .controls { min-height: 46px; }
   .total { font-size: 26px; }
+}
+/* Short phone portrait (iPhone SE 375x667, or any iPhone in Safari with its
+   toolbars showing): the felt's row minimums above add up to ~450px, taller
+   than the felt gets here, so the bottom prop row was cut off. Smaller
+   minimums let every row fit; the fr shares still grow them where there is
+   room, so taller screens look exactly as before. */
+@media (orientation: portrait) and (max-height: 760px) and (max-width: 439px) {
+  #app .felt {
+    padding: 6px;
+    gap: 3px;
+    grid-template-rows:
+      minmax(34px, 0.8fr)
+      minmax(100px, 4fr)
+      minmax(34px, 1fr)
+      minmax(36px, 1.05fr)
+      minmax(30px, 0.8fr)
+      minmax(34px, 0.95fr)
+      minmax(66px, 2fr);
+  }
+  #app .box { grid-template-rows: minmax(30px, 0.3fr) minmax(0, 1fr) minmax(30px, 0.3fr); gap: 2px; }
+  #app .props { grid-template-rows: repeat(2, minmax(30px, 1fr)); padding: 2px; gap: 2px; }
+  #app .bubble { padding-top: 3px; padding-bottom: 3px; }
+  /* ~32px prop rows hold two lines, not three: an empty prop shows its name
+     and payout (a hardway holding a bet still shows its dice, see above) */
+  #app .prop:not(.has-bet) .dice-pair { display: none; }
 }
 /* Short landscape (852x393 class) */
 @media (orientation: landscape) and (max-height: 400px) {
@@ -1589,6 +1632,16 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
   }
   .tchip.c10000 { grid-column: span 2; width: calc(var(--cs) * 1.75); height: calc(var(--cs) * 0.95); }
   .tray-drop { padding: 6px; text-align: center; font-size: 11px; line-height: 1.25; }
+  /* the same narrow-felt fixes as small portrait phones: "Don't Come" on one
+     line, and "All 150 to 1" not wrapping into the counter when it holds a bet */
+  #app .dc-bar { padding-right: 30px; padding-left: 2px; }
+  #app .dc-bar .lbl { font-size: 8.5px; letter-spacing: 0.04em; }
+  #app .bonus { grid-template-columns: 1.2fr 1fr 1.2fr; }
+  #app .bonus-spot.has-bet { padding-right: 25px; }
+  #app .bonus-spot .chip { --cs: 22px; }
+  #app .bonus-spot .cs { right: 2px; }
+  #app .all-spot { column-gap: 3px; }
+  #app .all-spot .pay { letter-spacing: 0; }
 }
 /* Foldable, closed (iPhone Duo outer screen, about 466 x 678): wider than a
    phone but much shorter. The stacked portrait table does not fit, so the dice
@@ -1712,6 +1765,9 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
   .prop.p-hn .lbl { font-size: 13px; }
   .prop.p-hn .pay { font-size: 10px; }
   .prop.has-bet .lbl { font-size: 11px; }
+  .prop.has-bet .pay { font-size: 10px; }
+  .prop.has-bet .mdie { width: 15px; height: 15px; padding: 1.5px; }
+  .prop.has-bet .mdie i { width: 3px; height: 3px; }
   .prop .chip { --cs: 25px; }
   .mdie { width: 16px; height: 16px; padding: 2px; }
   .mdie i { width: 3.2px; height: 3.2px; }
@@ -1737,6 +1793,15 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
       minmax(108px, 2.2fr);
   }
   .props { grid-template-rows: repeat(2, minmax(48px, 1fr)); }
+  /* crapless on a tablet: ten boxes are still ~70px wide, so the phone-sized
+     digits, labels and chips of the crapless table would look lost here */
+  html.crapless .box { --num: 30px; --lane-chip: 26px; --box-chip: 24px; }
+  html.crapless .box.lane1 { --num: 27px; }
+  html.crapless .box.lane2 { --num: 24px; }
+  html.crapless .box .lay .lbl, html.crapless .box .place .lbl { font-size: 10.5px; }
+  html.crapless .box .lay .pay, html.crapless .box .place .pay { font-size: 11px; }
+  html.crapless .box .buy .pay { font-size: 10px; }
+  html.crapless .box .puck { width: 22px; height: 22px; font-size: 8px; }
 }
 /* ...and when that open screen is on the short side, give the height back to
    the number boxes: smaller dice, tray and digits */
