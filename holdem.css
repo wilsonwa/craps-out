@@ -60,6 +60,7 @@
   pointer-events: none;
   z-index: 1;
 }
+.holdem-felt:not(.wide) .holdem-center { top: 44%; }
 .holdem-pot {
   padding: 1px 10px;
   border-radius: 999px;
@@ -290,9 +291,9 @@
 .holdem-sizer { display: flex; flex-direction: column; gap: 5px; }
 .holdem-sizer.off { visibility: hidden; }
 .holdem-quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.holdem-quick .ctl { height: 34px; font-size: 10.5px; letter-spacing: 0.02em; }
-.holdem-slide { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px minmax(70px, auto); gap: 6px; align-items: center; height: 34px; }
-.holdem-step { height: 34px; font-size: 18px; }
+.holdem-quick .ctl { height: 44px; padding: 0 2px; font-size: 11.5px; letter-spacing: 0.02em; }
+.holdem-slide { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px minmax(70px, auto); gap: 6px; align-items: center; height: 44px; }
+.holdem-step { height: 44px; font-size: 20px; }
 .holdem-readout {
   font-size: 15px;
   font-weight: 800;
@@ -305,7 +306,7 @@
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 34px;
+  height: 44px;
   margin: 0;
   background: transparent;
   touch-action: none;
@@ -342,9 +343,9 @@
 #g-holdem input[type="range"]:disabled { opacity: 0.35; }
 
 .holdem-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.holdem-act { height: 52px; flex-direction: column; gap: 1px; padding: 0 4px; }
-.holdem-act .hv { font-size: 14px; letter-spacing: 0.08em; }
-.holdem-act .ha { font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; color: #ffd76a; }
+.holdem-act { height: 54px; flex-direction: column; gap: 1px; padding: 0 4px; }
+.holdem-act .hv { font-size: 14px; letter-spacing: 0.08em; white-space: nowrap; }
+.holdem-act .ha { font-size: 14px; letter-spacing: 0; font-variant-numeric: tabular-nums; color: #ffd76a; }
 .holdem-act .ha:empty { display: none; }
 .holdem-act.fold { background: linear-gradient(#7c2a22, #3d110c); border-color: #ff9d8f; }
 .holdem-act.raise {
@@ -356,7 +357,7 @@
 .holdem-act.raise .ha { color: #4a2a00; }
 .holdem-act.hint { outline: 2px solid var(--win); outline-offset: 2px; }
 
-.holdem-between { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; height: 52px; }
+.holdem-between { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; height: 54px; }
 .holdem-between.two { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 .holdem-between .roll { font-size: 21px; }
 .holdem-rebuy { font-size: 11px; }
@@ -400,17 +401,20 @@
   .holdem-act { height: 48px; }
   .holdem-coach .hc-1 { white-space: normal; }
   .holdem-act .hv { font-size: 12px; letter-spacing: 0.04em; }
-  .holdem-act .ha { font-size: 12px; }
-  .holdem-quick .ctl { font-size: 9.5px; padding: 0; }
-  .holdem-slide { grid-template-columns: 32px minmax(0, 1fr) 32px; grid-template-rows: auto auto; height: auto; row-gap: 0; }
+  .holdem-act .ha { font-size: 12.5px; }
+  /* the rail is too narrow for five 44px buttons in a row: three over two */
+  .holdem-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .holdem-quick .ctl { grid-column: span 2; height: 44px; font-size: 11px; padding: 0; }
+  .holdem-quick .ctl:nth-child(n + 4) { grid-column: span 3; }
+  .holdem-slide { grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: auto auto; height: auto; row-gap: 0; }
   .holdem-readout { grid-column: 1 / -1; text-align: center; font-size: 14px; line-height: 1.1; }
-  .holdem-step { height: 30px; }
+  .holdem-step { height: 44px; }
 }
 @media (orientation: landscape) and (max-height: 479px) {
   .holdem-coach { font-size: 10px; min-height: 34px; padding: 2px 6px; }
-  .holdem-quick .ctl { height: 30px; }
-  #g-holdem input[type="range"] { height: 30px; }
-  .holdem-act { height: 44px; }
+  .holdem-quick { gap: 3px; }
+  .holdem-sizer { gap: 3px; }
+  .holdem-act { height: 46px; }
   .holdem-between { height: 46px; }
   .holdem-ava { width: 22px; height: 22px; font-size: 13px; }
   .holdem-name { font-size: 9.5px; }
@@ -423,9 +427,10 @@
    Size tuning
    =================================================================== */
 @media (orientation: portrait) and (max-height: 720px) {
-  .holdem-quick .ctl, .holdem-step { height: 30px; }
-  .holdem-slide, #g-holdem input[type="range"] { height: 30px; }
-  .holdem-act, .holdem-between { height: 46px; }
+  .holdem-controls, .holdem-sizer { gap: 4px; }
+  .holdem-quick .ctl, .holdem-step { height: 44px; }
+  .holdem-slide, #g-holdem input[type="range"] { height: 44px; }
+  .holdem-act, .holdem-between { height: 48px; }
   .holdem-coach { min-height: 34px; font-size: 10.5px; }
 }
 @media (min-width: 600px) and (min-height: 600px) {

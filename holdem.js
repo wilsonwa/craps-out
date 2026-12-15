@@ -246,13 +246,14 @@
       if (wide !== ui.wide) { ui.wide = wide; dom.felt.classList.toggle('wide', wide); }
       var bw = Math.max(26, Math.min(W * 0.118, H * (wide ? 0.12 : 0.088), 64));
       var sw = Math.max(18, Math.min(bw * 0.62, 34));
-      var hw = Math.max(30, Math.min(wide ? bw * 1.08 : bw * 1.28, H * (wide ? 0.15 : 0.1), 72));
+      var hw = Math.max(30, Math.min(wide ? bw * 1.08 : bw * 1.28, H * (wide ? 0.15 : 0.115), 72));
       var pw = Math.max(66, Math.min(W * (wide ? 0.15 : 0.22), 112));
       dom.felt.style.setProperty('--bw', bw.toFixed(1) + 'px');
       dom.felt.style.setProperty('--sw', sw.toFixed(1) + 'px');
       dom.felt.style.setProperty('--hw', hw.toFixed(1) + 'px');
       dom.felt.style.setProperty('--pw', pw.toFixed(1) + 'px');
       place();
+      if (W !== ui.feltW || H !== ui.feltH) { ui.feltW = W; ui.feltH = H; fitMeters(); }
     }
 
     function slotOf(i, n) {
@@ -267,17 +268,20 @@
       var seats = dom.seatBox.children;
       for (var i = 0; i < seats.length; i++) {
         var p = slotOf(i, n);
+        if (i === 0) p = heroSlot(seats[0], p);
         seats[i].style.left = p[0] + '%';
         seats[i].style.top = p[1] + '%';
         var bet = dom.bets[i];
-        var bp = i === 0 ? [50, ui.wide ? 63 : 67] : lerp(p, MID, ui.wide ? 0.33 : 0.42);
+        // on a tall table the lower side seats aim their chips a little low, clear of the message under the board
+        var bp = i === 0 ? [50, ui.wide ? 63 : 67] : lerp(p, !ui.wide && p[1] > MID[1] ? [MID[0], 58] : MID, ui.wide ? 0.33 : 0.42);
         // the seat straight across from you puts its chips beside it (wide) or under it (tall), not on the board
         if (USE[n][i] === 3) bp = ui.wide ? [36, 16] : [50, 22];
         bet.style.left = bp[0] + '%';
         bet.style.top = bp[1] + '%';
       }
       var b = st.button;
-      if (b >= 0 && b < n) {
+      if (b === 0 && placeHeroButton()) dom.dealer.hidden = false;
+      else if (b >= 0 && b < n) {
         // beside your plate, beside the seat across, or just inside a side seat (away from its bet)
         var q = slotOf(b, n), top = USE[n][b] === 3, d = lerp(q, MID, b === 0 || top ? 0 : 0.1);
         var side = q[0] < 50 ? 1 : q[0] > 50 ? -1 : 1;
@@ -287,6 +291,29 @@
         dom.dealer.style.top = (d[1] + dy) + '%';
         dom.dealer.hidden = false;
       } else dom.dealer.hidden = true;
+    }
+
+    /** Your seat lifts off the bottom edge when the felt is short, so the tag under your plate is never cut off. */
+    function heroSlot(S, p) {
+      var H = dom.felt.clientHeight, h = S.offsetHeight;
+      if (!H || !h) return p;
+      var room = 22;   // the tag under the plate
+      var y = Math.min(p[1] / 100 * H, H - h / 2 - room);
+      return [p[0], y / H * 100];
+    }
+
+    /** Your button sits just right of your name plate, measured, so it never covers your stack. */
+    function placeHeroButton() {
+      var S = dom.seats && dom.seats[0], plate = S && S.querySelector('.holdem-plate');
+      if (!plate) return false;
+      var f = dom.felt.getBoundingClientRect(), r = plate.getBoundingClientRect();
+      if (!f.width || !r.width) return false;
+      var d = dom.dealer.offsetWidth || 20;
+      var x = Math.min(r.right - f.left + d / 2 + 5, f.width - d / 2 - 2);
+      var y = r.top - f.top + r.height / 2;
+      dom.dealer.style.left = (x / f.width * 100) + '%';
+      dom.dealer.style.top = (y / f.height * 100) + '%';
+      return true;
     }
 
     // ===================================================================
@@ -483,16 +510,24 @@
         setText(dom.win, '—');
         dom.win.className = 'm-val';
       }
-      setText(dom.blinds, money(st.blinds.sb) + '/' + money(st.blinds.bb));
+      ui.blindsText = money(st.blinds.sb) + '/' + money(st.blinds.bb);
       fitMeters();
     }
     function fitMeters() {
+      // the blinds meter is the narrowest: when "$50/$100" cannot fit even small, drop the second $
+      if (ui.blindsText) setText(dom.blinds, ui.blindsText);
       [dom.credit, dom.stack, dom.win, dom.blinds].forEach(function (m) {
         m.style.fontSize = '';
         var room = m.clientWidth, need = m.scrollWidth;
         if (!room || need <= room) return;
         var base = parseFloat(getComputedStyle(m).fontSize) || 16;
-        m.style.fontSize = Math.max(9, Math.floor(base * room / need * 10) / 10) + 'px';
+        var size = Math.floor(base * room / need * 10) / 10;
+        if (m === dom.blinds && size < 10.5 && ui.blindsText) {
+          setText(m, ui.blindsText.replace('/$', '/'));
+          need = m.scrollWidth;
+          size = need <= room ? base : Math.floor(base * room / need * 10) / 10;
+        }
+        if (size < base) m.style.fontSize = Math.max(9, size) + 'px';
       });
     }
 
