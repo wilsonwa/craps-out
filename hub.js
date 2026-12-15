@@ -29,7 +29,8 @@
     { id: 'bj', name: 'Blackjack', icon: '\uD83C\uDCA1', blurb: 'Up to three hands, strategy coach, card-counting trainer.', builtin: true },
     { id: 'roulette', name: 'Roulette', icon: '\u25CE', blurb: 'European or American wheel. Straight-ups, splits, streets, dozens and more.' },
     { id: 'baccarat', name: 'Baccarat', icon: '\u2660', blurb: 'Punto Banco. Player, Banker or Tie, with a bead plate and big road.' },
-    { id: 'holdem', name: 'Texas Hold\u2019em', icon: '\u2665', blurb: 'No-limit hold\u2019em against computer players.' },
+    { id: 'holdem', name: 'Hold\u2019em vs Bots', icon: '\u2665', blurb: 'No-limit Texas hold\u2019em poker against computer players, not the dealer.' },
+    { id: 'uth', name: 'Ultimate Texas Hold\u2019em', icon: '\u2663', blurb: 'The casino table game: Ante, Blind and Trips against the dealer, raise up to 4x.' },
     { id: 'vpoker', name: 'Video Poker', icon: '\u2666', blurb: 'Jacks or Better and Deuces Wild, with a hold coach.' },
     { id: 'ultimatex', name: 'Ultimate X Poker', icon: '\u2716', blurb: 'Three, five or ten hands at once. Every win earns a multiplier for the next deal.', engine: 'vpoker-engine.js' },
   ];

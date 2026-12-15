@@ -9,11 +9,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'www');
 const files = [
   'index.html', 'styles.css', 'blackjack.css',
-  'roulette.css', 'baccarat.css', 'holdem.css', 'vpoker.css', 'ultimatex.css',
+  'roulette.css', 'baccarat.css', 'holdem.css', 'vpoker.css', 'ultimatex.css', 'uth.css',
   'save-config.js', 'save.js',
   'craps-engine.js', 'app.js', 'hub.js', 'blackjack-engine.js', 'blackjack.js',
   'roulette-engine.js', 'roulette.js', 'baccarat-engine.js', 'baccarat.js',
   'holdem-engine.js', 'holdem.js', 'vpoker-engine.js', 'vpoker.js', 'ultimatex.js',
+  'uth-engine.js', 'uth.js',
   'manifest.json', 'service-worker.js', 'icons',
 ];
 

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Craps, blackjack, roulette, baccarat, Texas hold'em and video poker tables. Runs as a web app (GitHub Pages) and, wrapped with Capacitor, as an iPhone app built by GitHub Actions.",
   "scripts": {
-    "test": "node tests/engine.test.js && node tests/blackjack.test.js && node tests/roulette.test.js && node tests/baccarat.test.js && node tests/holdem.test.js && node tests/vpoker.test.js",
+    "test": "node tests/engine.test.js && node tests/blackjack.test.js && node tests/roulette.test.js && node tests/baccarat.test.js && node tests/holdem.test.js && node tests/vpoker.test.js && node tests/uth.test.js",
     "build:web": "node scripts/copy-web.mjs"
   },
   "dependencies": {

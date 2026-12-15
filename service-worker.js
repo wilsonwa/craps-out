@@ -1,4 +1,4 @@
-const CACHE = 'craps-v32-games';
+const CACHE = 'craps-v33-games';
 const ASSETS = [
   '.',
   'index.html',
@@ -25,6 +25,9 @@ const ASSETS = [
   'vpoker.js',
   'ultimatex.css',
   'ultimatex.js',
+  'uth.css',
+  'uth-engine.js',
+  'uth.js',
   'manifest.json',
   'icons/icon.svg',
   'icons/icon-192.png',
