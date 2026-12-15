@@ -638,6 +638,7 @@
         b.appendChild(el('span', P + 'opt-pay', d.pays + ':1'));
         var on = game.getBet(key);
         if (on) b.appendChild(el('span', P + 'opt-on', money(on)));
+        b._nums = d.numbers;
         b.addEventListener('pointerenter', function () { highlight(d.numbers); });
         b.addEventListener('focus', function () { highlight(d.numbers); });
         b.addEventListener('pointerleave', function () { highlight(null); });
@@ -677,6 +678,7 @@
       if (n !== null) {
         h.timer = setTimeout(function () {
           h.fired = true;
+          try { board.setPointerCapture(h.id); } catch (err) { /* ignore */ }
           openPicker(n);
         }, HOLD_MS);
       }
@@ -689,22 +691,48 @@
       ui.hold.t.classList.remove(P + 'press');
       ui.hold = null;
     }
+    // After the hold has opened the picker, keep the finger down and slide onto a bet:
+    // it lights up, and letting go places it. Lifting elsewhere leaves the picker open to tap.
+    function optUnder(e) {
+      var u = document.elementFromPoint(e.clientX, e.clientY);
+      var o = u && u.closest ? u.closest('.' + P + 'opt') : null;
+      return o && pick.contains(o) ? o : null;
+    }
+    function dragOpt(o) {
+      if (ui.dragOpt === o) return;
+      if (ui.dragOpt) ui.dragOpt.classList.remove(P + 'opt-hot');
+      ui.dragOpt = o;
+      if (o) { o.classList.add(P + 'opt-hot'); highlight(o._nums); }
+      else highlight(null);
+    }
     board.addEventListener('pointermove', function (e) {
       var h = ui.hold;
       if (!h || h.id !== e.pointerId) return;
-      if (Math.abs(e.clientX - h.x) > MOVE_TOL || Math.abs(e.clientY - h.y) > MOVE_TOL) dropHold();
+      var far = Math.abs(e.clientX - h.x) > MOVE_TOL || Math.abs(e.clientY - h.y) > MOVE_TOL;
+      if (h.fired) {
+        if (far) h.moved = true;
+        if (h.moved) dragOpt(optUnder(e));
+        return;
+      }
+      if (far) dropHold();
     });
+    // once the picker is open, a drag must not scroll the layout out from under the finger
+    board.addEventListener('touchmove', function (e) {
+      if (ui.hold && ui.hold.fired && e.cancelable) e.preventDefault();
+    }, { passive: false });
     board.addEventListener('pointerup', function (e) {
       var h = ui.hold;
       if (!h || h.id !== e.pointerId) return;
       var fired = h.fired;
       var t = h.t;
+      var opt = fired && h.moved ? (optUnder(e) || ui.dragOpt) : null;
+      dragOpt(null);
       dropHold();
-      if (fired) return;
+      if (fired) { if (opt && optUnder(e)) opt.click(); return; }
       if (!pick.hidden) closePicker();
       bet(t.dataset.key);
     });
-    board.addEventListener('pointercancel', dropHold);
+    board.addEventListener('pointercancel', function () { dragOpt(null); dropHold(); });
     board.addEventListener('click', function (e) { e.preventDefault(); }); // pointerup did the work
     board.addEventListener('contextmenu', function (e) {
       e.preventDefault();

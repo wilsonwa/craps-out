@@ -290,7 +290,7 @@
   font: inherit;
   -webkit-tap-highlight-color: transparent;
 }
-.roulette-opt:active { filter: brightness(1.25); }
+.roulette-opt:active, .roulette-opt-hot { filter: brightness(1.3); border-color: #f2c34a; box-shadow: 0 0 0 2px rgba(242, 195, 74, 0.55); }
 .roulette-opt b { font-size: 12px; font-weight: 800; }
 .roulette-opt-nums { grid-column: 1; font-size: 11px; color: var(--cream-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roulette-opt-pay { grid-column: 2; grid-row: 1; font-size: 11px; font-weight: 900; color: var(--gold-hi); }
