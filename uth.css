@@ -487,3 +487,10 @@
 @media (prefers-reduced-motion: reduce) {
   #g-uth .uth-card.in, #g-uth .uth-card.flip, #g-uth .uth-msg.pop, #g-uth .uth-stamp.pop { animation: none !important; }
 }
+
+/* the Trips pay table on the spot */
+#g-uth .uth-tp { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; width: 100%; margin-top: 2px; }
+#g-uth .uth-tp i { display: flex; justify-content: space-between; gap: 3px; font-style: normal; font-size: 8.5px; line-height: 1.25; font-weight: 800; white-space: nowrap; }
+#g-uth .uth-tp em { font-style: normal; color: var(--uth-trips-hi); overflow: hidden; text-overflow: ellipsis; }
+#g-uth .uth-tp u { text-decoration: none; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 520px) { #g-uth .uth-tp { display: none; } }

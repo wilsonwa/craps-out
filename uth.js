@@ -121,7 +121,17 @@
       b.type = 'button';
       var lab = el('span', 'uth-lab');
       lab.appendChild(el('b', '', SPOT_NAME[k]));
-      lab.appendChild(el('small', '', SPOT_SUB[k]));
+      if (k === 'trips') {
+        // the pay table sits right on the spot, like the printed felt
+        var tp = el('span', 'uth-tp');
+        [[9, 'Royal'], [8, 'Str. flush'], [7, 'Quads'], [6, 'Full hs'], [5, 'Flush'], [4, 'Straight'], [3, 'Trips']].forEach(function (r) {
+          var i = el('i', '');
+          i.appendChild(el('em', '', r[1]));
+          i.appendChild(el('u', '', String(Rules.TRIPS_PAY[r[0]])));
+          tp.appendChild(i);
+        });
+        lab.appendChild(tp);
+      } else lab.appendChild(el('small', '', SPOT_SUB[k]));
       b.appendChild(lab);
       var stack = el('span', 'uth-stack');
       b.appendChild(stack);
