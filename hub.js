@@ -6,7 +6,7 @@
  * switched with their own code; every other table is a "hub game":
  *
  *   <id>.css          styles, prefixed .<id>- (loaded on demand)
- *   <id>-engine.js    rules, no DOM, node-testable (loaded on demand)
+ *   <id>-engine.js    rules, no DOM, node-testable (loaded on demand; a game may name another's with engine: '<file>')
  *   <id>.js           the table UI; ends with CasinoHub.define('<id>', factory)
  *
  * See docs/adding-a-game.md for the contract.
@@ -31,6 +31,7 @@
     { id: 'baccarat', name: 'Baccarat', icon: '\u2660', blurb: 'Punto Banco. Player, Banker or Tie, with a bead plate and big road.' },
     { id: 'holdem', name: 'Texas Hold\u2019em', icon: '\u2665', blurb: 'No-limit hold\u2019em against computer players.' },
     { id: 'vpoker', name: 'Video Poker', icon: '\u2666', blurb: 'Jacks or Better and Deuces Wild, with a hold coach.' },
+    { id: 'ultimatex', name: 'Ultimate X Poker', icon: '\u2716', blurb: 'Three, five or ten hands at once. Every win earns a multiplier for the next deal.', engine: 'vpoker-engine.js' },
   ];
   var BY_ID = {};
   GAMES.forEach(function (g) { BY_ID[g.id] = g; });
@@ -38,6 +39,7 @@
 
   var defs = {};      // id -> { root, ctrl }
   var loading = {};   // id -> [callbacks]
+  var scripts = {};   // engine src -> { done, wait } once added to the page
   var cur = 'craps';
   var picker = null;
   var shell = function () { return window.CasinoShell; };
@@ -68,16 +70,27 @@
     link.onload = done;
     link.onerror = function () { bad = true; done(); };
     document.head.appendChild(link);
-    var files = [id + '-engine.js', id + '.js'], i = 0;
+    // a game may share another's rules (engine: '<file>'); an engine already on the page is not fetched again
+    var files = [g.engine || id + '-engine.js', id + '.js'], i = 0;
     (function next() {
       if (i === files.length) { done(); return; }
+      var src = files[i], shared = i === 0, rec = shared ? scripts[src] : null;
+      i++;
+      if (rec && rec.done) { next(); return; }
+      if (rec) { rec.wait.push(function (ok) { if (ok) next(); else { bad = true; done(); } }); return; }
+      if (shared) rec = scripts[src] = { done: false, wait: [] };
+      function fin(ok) {
+        var w = rec ? rec.wait : [];
+        if (rec) { rec.done = ok; if (!ok) delete scripts[src]; }
+        if (ok) next(); else { bad = true; done(); }
+        w.forEach(function (f) { f(ok); });
+      }
       var sc = document.createElement('script');
-      sc.src = files[i++];
-      sc.onload = next;
-      sc.onerror = function () { bad = true; done(); };
+      sc.src = src;
+      sc.onload = function () { fin(true); };
+      sc.onerror = function () { fin(false); };
       document.body.appendChild(sc);
     })();
-    void g;
   }
 
   // ---------------------------------------------------------------

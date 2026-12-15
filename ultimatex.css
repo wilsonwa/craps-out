@@ -1,0 +1,581 @@
+/* =====================================================================
+   Ultimate X Poker (hub game 'ultimatex'). Everything is scoped under
+   #g-ultimatex or prefixed .ultimatex- / .uxm- / .uxs- / .uxb- so
+   nothing leaks into the other tables. The shared shell (meters, menu
+   sheet, toasts) comes from styles.css. ultimatex.js sizes the cards:
+   --cw the dealt hand, --mw the other hands.
+   ===================================================================== */
+
+/* ----- the machine's screen ----- */
+.ultimatex-felt {
+  grid-area: felt;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  margin: 4px;
+  padding: 7px 8px 8px;
+  border-radius: 16px;
+  background:
+    radial-gradient(90% 55% at 50% 0%, rgba(120, 160, 255, 0.22), transparent 70%),
+    radial-gradient(130% 90% at 50% 35%, #1b3ba6 0%, #0f2676 50%, #07134a 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.4),
+    inset 0 0 34px rgba(0, 0, 0, 0.6),
+    0 0 0 3px var(--gold-lo),
+    0 0 0 5px var(--rail-1),
+    0 0 0 7px var(--rail-2),
+    0 6px 14px rgba(0, 0, 0, 0.7);
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+/* ----- the line at the top: game, message, the Ultimate X badge ----- */
+.ultimatex-bar { display: flex; align-items: center; gap: 8px; height: 22px; min-width: 0; }
+.ultimatex-title {
+  flex: none;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 226, 90, 0.8);
+  white-space: nowrap;
+}
+.ultimatex-msg {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.ultimatex-msg.win {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffe25a;
+  text-shadow: 0 0 10px rgba(255, 210, 60, 0.6), 0 1px 0 #5a3a00;
+  animation: ultimatexWin 0.4s ease-out both;
+}
+@keyframes ultimatexWin { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.ultimatex-badge {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px 2px 7px;
+  border-radius: 5px;
+  transform: skewX(-9deg);
+  background: linear-gradient(#ff6a5c, #c4141f 60%, #8d0a13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 1px #ffd84a, 0 1px 4px rgba(0, 0, 0, 0.6);
+  line-height: 1;
+  white-space: nowrap;
+}
+.ultimatex-badge b { font-size: 11px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
+.ultimatex-badge i { font-size: 8.5px; font-weight: 800; font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #ffe25a; }
+
+/* ----- pay table and hands -----
+   portrait: the pay table is a two-column strip over the hands, so the cards get the whole width;
+   landscape: a column each side of the hands, as on the cabinet */
+.ultimatex-mid {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "l r" "stage stage";
+  gap: 6px 0;
+}
+.ultimatex-side.left { grid-area: l; }
+.ultimatex-side.right { grid-area: r; }
+.ultimatex-stage { grid-area: stage; }
+
+.ultimatex-side {
+  display: grid;
+  grid-auto-rows: 18px;
+  align-content: start;
+  min-width: 0;
+  padding: 2px;
+  background: rgba(2, 8, 34, 0.62);
+  border: 1.5px solid #e9bd3a;
+}
+.ultimatex-side.left { border-radius: 9px 0 0 9px; border-right: 1px solid rgba(233, 189, 58, 0.45); }
+.ultimatex-side.right { border-radius: 0 9px 9px 0; border-left: 0; }
+.uxs-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 5px 0 2px;
+  border-radius: 4px;
+  line-height: 1;
+}
+.uxs-x {
+  height: 14px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #3a1a00;
+  background: linear-gradient(#fff3a6, #ffcf33 60%, #dd9c0c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.uxs-x.big { color: #fff; background: linear-gradient(#ff8b7d, #d8202b 60%, #9b0d16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.5); }
+.uxs-name {
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #e6ecff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uxs-pay { font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffe25a; }
+.uxs-note {
+  align-self: center;
+  padding: 0 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: right;
+  color: rgba(230, 236, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.uxs-item.made { background: #b3121c; }
+.uxs-item.made .uxs-name, .uxs-item.made .uxs-pay { color: #fff; }
+.uxs-item.hit { background: #ffe25a; animation: ultimatexBlink 0.5s steps(2, jump-none) 4; }
+.uxs-item.hit .uxs-name, .uxs-item.hit .uxs-pay { color: #3a0b00; }
+@keyframes ultimatexBlink { 50% { opacity: 0.45; } }
+
+/* ----- the hands: the others above, the dealt one at the bottom ----- */
+.ultimatex-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sgap, 5px);
+  min-height: 0;
+  min-width: 0;
+}
+.ultimatex-minis {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sgap, 5px);
+  min-width: 0;
+}
+.ultimatex-minis[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ultimatex-minis[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ultimatex-minis[hidden] { display: none; }
+.ultimatex-mini, .ultimatex-main {
+  flex: none;
+  min-width: 0;
+  padding: var(--lane-pad, 4px);
+  padding-top: 0;
+  border-radius: 9px;
+  background: rgba(1, 6, 30, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(150, 178, 255, 0.17);
+}
+.ultimatex-main { padding-bottom: var(--lane-pad, 4px); }
+.ultimatex-mini.win, .ultimatex-main.win {
+  background: rgba(70, 52, 0, 0.5);
+  box-shadow: inset 0 0 0 1.5px #ffd84a, 0 0 10px rgba(255, 216, 74, 0.35);
+}
+/* once the hands are paid, the ones that lost step back */
+.ultimatex-felt.won .ultimatex-mini:not(.win) .uxm-cards,
+.ultimatex-felt.won .ultimatex-main:not(.win) .ultimatex-card { opacity: 0.5; }
+
+/* a hand's label line: multiplier on the left, what it made and won on the right */
+.uxm-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--hh, 18px);
+  min-width: 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ultimatex-minis[data-cols="2"] .uxm-head, .ultimatex-minis[data-cols="3"] .uxm-head { height: var(--mh, 15px); gap: 4px; padding: 0; font-size: 10px; }
+.uxm-mult {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: #3a1a00;
+  background: linear-gradient(#fff3a6, #ffcf33 60%, #dd9c0c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.uxm-mult:empty { display: none; }
+.uxm-mult.big { color: #fff; background: linear-gradient(#ff8b7d, #d8202b 60%, #9b0d16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.5); }
+/* in play on this hand */
+.uxm-mult.live {
+  padding: 2px 9px;
+  font-size: 13px;
+  color: #fff;
+  background: linear-gradient(#ff8b7d, #d8202b 60%, #9b0d16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 1.5px #ffe25a, 0 0 9px rgba(255, 110, 90, 0.75);
+}
+.ultimatex-minis[data-cols="2"] .uxm-mult, .ultimatex-minis[data-cols="3"] .uxm-mult { padding: 1px 5px; font-size: 9.5px; letter-spacing: 0; }
+.ultimatex-minis[data-cols="2"] .uxm-mult.live, .ultimatex-minis[data-cols="3"] .uxm-mult.live { padding: 1px 7px; font-size: 11.5px; }
+.uxm-mult.pop-a { animation: ultimatexPopA 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.uxm-mult.pop-b { animation: ultimatexPopB 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes ultimatexPopA { from { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } to { transform: none; } }
+@keyframes ultimatexPopB { from { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } to { transform: none; } }
+.uxm-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #ffe25a;
+}
+.uxm-win { flex: none; font-size: 1.15em; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
+.uxm-cards { display: flex; justify-content: center; gap: var(--cgap, 6px); }
+.ultimatex-minis[data-cols="2"] .uxm-cards { gap: var(--mgap, 2px); }
+.ultimatex-minis[data-cols="3"] .uxm-cards { gap: 0; }
+
+/* ----- cards ----- */
+.ultimatex-hand { position: relative; display: flex; justify-content: center; gap: var(--cgap, 6px); min-width: 0; }
+.ultimatex-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: var(--sw, var(--cw, 64px)); }
+.ultimatex-card {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--cw, 64px);
+  height: calc(var(--cw, 64px) * 1.4);
+  padding: 0;
+  border-radius: calc(var(--cw, 64px) * 0.09);
+  background: linear-gradient(160deg, #ffffff, #f1ecdd);
+  color: #17120d;
+  border: 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  font-style: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+button.ultimatex-card { cursor: pointer; }
+button.ultimatex-card:disabled { cursor: default; }
+.ultimatex-card.red { color: #c9151c; }
+.ultimatex-card b { position: absolute; top: 5%; left: 8%; font-size: calc(var(--cw, 64px) * 0.36); font-weight: 800; line-height: 1; letter-spacing: -0.05em; }
+.ultimatex-card.ten b { font-size: calc(var(--cw, 64px) * 0.31); letter-spacing: -0.1em; left: 5%; top: 6%; }
+.ultimatex-card i { position: absolute; top: 32%; left: 8%; font-size: calc(var(--cw, 64px) * 0.3); line-height: 1; font-style: normal; }
+.ultimatex-card em { position: absolute; right: 7%; bottom: 5%; font-size: calc(var(--cw, 64px) * 0.66); line-height: 1; font-style: normal; }
+/* deuces wild: the 2s say so */
+.ultimatex-card u {
+  position: absolute;
+  left: 6%;
+  bottom: 17%;   /* clear of the HELD tag at the card's foot */
+  padding: 0 calc(var(--cw, 64px) * 0.04);
+  border-radius: 3px;
+  font-size: calc(var(--cw, 64px) * 0.15);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: #fff;
+  background: #2450b8;
+}
+.ultimatex-card.wild { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #2f63e0; }
+.ultimatex-card.back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 11%, transparent 12%),
+    repeating-linear-gradient(45deg, #8f1212 0 5px, #b01a1a 5px 10px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 0 0 3px #fbf6e8, inset 0 0 0 4px rgba(0, 0, 0, 0.35);
+}
+.ultimatex-card.in { animation: ultimatexDeal 0.28s cubic-bezier(0.2, 0.7, 0.3, 1) both; animation-delay: var(--d, 0s); }
+@keyframes ultimatexDeal { from { transform: rotateY(90deg) scale(0.9); opacity: 0.2; } to { transform: none; opacity: 1; } }
+
+/* the other hands' cards take their size from --mw */
+.ultimatex-minis .ultimatex-card { --cw: var(--mw, 30px); }
+/* small cards (5 and 10 hands): just the index, rank over suit, big enough to read */
+.ultimatex-minis[data-cols="2"] .ultimatex-card, .ultimatex-minis[data-cols="3"] .ultimatex-card { border-radius: 3px; }
+.ultimatex-minis[data-cols="2"] .ultimatex-card b, .ultimatex-minis[data-cols="3"] .ultimatex-card b { top: 5%; left: 7%; font-size: calc(var(--cw) * 0.52); letter-spacing: -0.06em; }
+.ultimatex-minis[data-cols="2"] .ultimatex-card.ten b, .ultimatex-minis[data-cols="3"] .ultimatex-card.ten b { left: 3%; font-size: calc(var(--cw) * 0.48); letter-spacing: -0.12em; }
+.ultimatex-minis[data-cols="2"] .ultimatex-card i, .ultimatex-minis[data-cols="3"] .ultimatex-card i { top: 47%; left: 7%; font-size: calc(var(--cw) * 0.52); }
+.ultimatex-minis[data-cols="2"] .ultimatex-card em, .ultimatex-minis[data-cols="3"] .ultimatex-card em,
+.ultimatex-minis[data-cols="2"] .ultimatex-card u, .ultimatex-minis[data-cols="3"] .ultimatex-card u { display: none; }
+.ultimatex-minis[data-cols="2"] .ultimatex-card.back, .ultimatex-minis[data-cols="3"] .ultimatex-card.back {
+  background: repeating-linear-gradient(45deg, #8f1212 0 3px, #b01a1a 3px 6px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1.5px #fbf6e8;
+}
+/* ten hands: each hand fanned, as on the Ten Play machines */
+.ultimatex-minis[data-cols="3"] .ultimatex-card + .ultimatex-card { margin-left: var(--fan, -9px); }
+.ultimatex-minis[data-cols="3"] .ultimatex-card { box-shadow: -1px 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.22); }
+.ultimatex-minis[data-cols="3"] .ultimatex-card.wild, .ultimatex-minis[data-cols="2"] .ultimatex-card.wild { box-shadow: -1px 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px #2f63e0; }
+
+/* HELD: the classic tag at the foot of the card */
+.ultimatex-held {
+  position: absolute;
+  top: calc(var(--cw, 64px) * 1.4);
+  left: 50%;
+  transform: translate(-50%, -62%);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: clamp(10px, calc(var(--cw, 64px) * 0.17), 16px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #3a0b00;
+  background: #ffe25a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.ultimatex-slot.held .ultimatex-held { opacity: 1; }
+.ultimatex-slot.held .ultimatex-card { box-shadow: 0 0 0 3px #ffe25a, 0 3px 8px rgba(0, 0, 0, 0.75); }
+
+.ultimatex-hold {
+  width: 100%;
+  height: var(--holdh, 46px);
+  padding: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: linear-gradient(#45403a, #1d1a17);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.ultimatex-hold[aria-pressed="true"] { color: #3a0b00; background: linear-gradient(#fff3a6, #ffd23a 55%, #d19a10); border-color: #fff3c0; }
+.ultimatex-hold:disabled { opacity: 0.38; }
+.ultimatex-hold:not(:disabled):active { transform: translateY(1px); }
+
+/* ----- the button panel: settings in a row, then Max Bet beside Deal/Draw ----- */
+.ultimatex-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 54px 66px;
+  gap: 6px;
+  min-width: 0;
+}
+.ultimatex-mb {
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px 1px;
+  border-radius: 12px;
+  letter-spacing: 0;
+  line-height: 1;
+  background: linear-gradient(#4a453f, #25211d 55%, #171411);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.uxb-cap { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); white-space: nowrap; }
+.uxb-val { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; text-transform: none; }
+.uxb-pips { display: flex; gap: 4px; margin-top: 1px; }
+.uxb-pips i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+.uxb-pips i.on { background: #ffd84a; box-shadow: 0 0 4px rgba(255, 216, 74, 0.9); }
+.ultimatex-denom {
+  background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16);
+  border-color: #fff3c0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 0 0 2px #6b4a0c, 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.ultimatex-denom .uxb-cap { color: #5a3a00; }
+.ultimatex-denom .uxb-val { font-size: 24px; color: #2a1800; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
+.ultimatex-game { background: linear-gradient(#4f7df0, #2147b8 55%, #142f86); border-color: #b9ccff; }
+.ultimatex-game .uxb-cap { color: #d6e1ff; }
+.ultimatex-game .uxb-val { font-size: 16px; letter-spacing: 0.02em; text-transform: uppercase; }
+.ultimatex-max { background: linear-gradient(#ff8b7d, #d8202b 55%, #990d16); border-color: #ffc2ba; }
+.ultimatex-max .uxb-cap, .ultimatex-max .uxb-val { font-size: 17px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+.ultimatex-deal { grid-column: span 3; font-size: 27px; letter-spacing: 0.2em; border-radius: 14px; }
+.ultimatex-controls button:disabled { opacity: 0.5; cursor: default; }
+.ultimatex-controls button:disabled:active { transform: none; filter: none; }
+
+/* ----- menu pieces ----- */
+.ultimatex-seg { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.ultimatex-seg button {
+  flex: 1;
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cream);
+  background: linear-gradient(#4a4540, #24201c);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+}
+.ultimatex-seg button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+.ultimatex-seg button:disabled { opacity: 0.45; }
+.ultimatex-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+.ultimatex-opt .ultimatex-seg { flex: 1; max-width: 270px; margin: 0; }
+.ultimatex-stats { margin: 8px 0; }
+.ultimatex-stats th { width: 42%; }
+.ultimatex-reset { width: 100%; min-height: 40px; }
+.ultimatex-pays-h { margin: 10px 0 4px; font-size: 13px; font-weight: 800; color: var(--gold-hi); }
+.ultimatex-mtable th, .ultimatex-mtable td { padding: 3px 4px; }
+.ultimatex-mtable th { width: auto; }
+.ultimatex-mtable .n { text-align: right; width: 13%; font-variant-numeric: tabular-nums; }
+
+/* ===================================================================
+   Landscape: the machine on the left, meters and buttons on a rail
+   =================================================================== */
+@media (orientation: landscape) {
+  #g-ultimatex {
+    max-width: 1180px;
+    max-height: 760px;
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "felt meters"
+      "felt ."
+      "felt controls";
+  }
+  .ultimatex-felt { padding: 6px 8px; gap: 4px; }
+  .ultimatex-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 50px 50px 46px 62px; }
+  .ultimatex-max, .ultimatex-deal { grid-column: 1 / -1; }
+  .ultimatex-max { flex-direction: row; gap: 6px; }
+  .ultimatex-max .uxb-cap, .ultimatex-max .uxb-val { font-size: 15px; }
+  .ultimatex-deal { font-size: 24px; }
+}
+/* a phone on its side is short and wide: the pay table goes down the two sides of the hands, as on the cabinet */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ultimatex-mid {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "l stage r";
+    gap: 0 8px;
+  }
+  .ultimatex-side, .ultimatex-side.left, .ultimatex-side.right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: clamp(84px, 10.5vw, 124px);
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .uxs-item {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 74px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "name name" "x pay";
+    gap: 0 4px;
+    padding: 0 4px 0 4px;
+    border-radius: 7px;
+    border: 1.5px solid #e9bd3a;
+    background: rgba(2, 8, 34, 0.66);
+    overflow: hidden;
+  }
+  .ultimatex-side.right .uxs-item { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "pay x"; }
+  .uxs-name {
+    grid-area: name;
+    margin: 0 -4px;
+    padding: 2px 3px;
+    font-size: 9.5px;
+    line-height: 1.05;
+    text-align: center;
+    white-space: normal;
+    color: #fff;
+    background: #1c3ea6;
+  }
+  .uxs-pay { grid-area: pay; font-size: 15px; text-align: center; }
+  .uxs-x { grid-area: x; min-width: 30px; height: 17px; padding: 0 5px; font-size: 12px; line-height: 17px; }
+  .uxs-note { display: none; }
+  .uxs-item.made { background: #b3121c; border-color: #fff; }
+  .uxs-item.made .uxs-name { background: #7d0a12; }
+  .uxs-item.hit .uxs-name { background: #c99a10; color: #2a1800; }
+}
+@media (orientation: landscape) and (max-height: 479px) {
+  .ultimatex-bar { height: 18px; }
+  .ultimatex-msg { font-size: 12.5px; }
+  .ultimatex-msg.win { font-size: 14px; }
+  .ultimatex-hold { font-size: 12px; }
+  .ultimatex-controls { grid-template-rows: 44px 44px 36px 52px; gap: 4px; }
+  .uxb-val { font-size: 17px; }
+  .ultimatex-denom .uxb-val { font-size: 19px; }
+  .ultimatex-game .uxb-val { font-size: 13px; }
+  .uxb-cap { font-size: 8.5px; }
+  .uxs-name { font-size: 8.5px; padding: 1px 2px; }
+  .uxs-pay { font-size: 13px; }
+  .uxs-x { height: 15px; line-height: 15px; font-size: 11px; min-width: 26px; }
+}
+
+/* ===================================================================
+   Size tuning
+   =================================================================== */
+@media (orientation: portrait) and (max-height: 720px) {
+  .ultimatex-controls { grid-template-rows: 48px 56px; }
+  .ultimatex-side { grid-auto-rows: 16px; }
+  .uxb-val { font-size: 18px; }
+  .ultimatex-denom .uxb-val { font-size: 21px; }
+}
+/* a phone held upright: the Game button already names the game, so the line is the message's */
+@media (orientation: portrait) and (max-width: 599px) {
+  .ultimatex-title { display: none; }
+  .ultimatex-msg { text-align: left; padding-left: 3px; }
+}
+@media (orientation: portrait) and (max-width: 359px) {
+  .uxs-name { font-size: 9px; letter-spacing: 0; }
+}
+@media (min-width: 600px) and (min-height: 600px) {
+  .ultimatex-bar { height: 30px; }
+  .ultimatex-title { font-size: 13px; }
+  .ultimatex-msg { font-size: 18px; }
+  .ultimatex-msg.win { font-size: 23px; }
+  .ultimatex-badge b { font-size: 14px; }
+  .ultimatex-badge i { font-size: 10.5px; }
+  .ultimatex-hold { font-size: 16px; }
+  .uxm-head { font-size: 14px; }
+  .uxm-mult { font-size: 13px; padding: 3px 10px; }
+  .uxm-mult.live { font-size: 16px; }
+  .ultimatex-minis[data-cols="2"] .uxm-head, .ultimatex-minis[data-cols="3"] .uxm-head { font-size: 13px; }
+  .ultimatex-minis[data-cols="2"] .uxm-mult, .ultimatex-minis[data-cols="3"] .uxm-mult { font-size: 11.5px; padding: 2px 7px; }
+  .ultimatex-minis[data-cols="2"] .uxm-mult.live, .ultimatex-minis[data-cols="3"] .uxm-mult.live { font-size: 13.5px; }
+  .ultimatex-side { grid-auto-rows: 26px; padding: 3px; }
+  .uxs-item { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; padding: 0 9px 0 3px; }
+  .uxs-x { height: 19px; line-height: 19px; font-size: 13.5px; }
+  .uxs-name { font-size: 14px; }
+  .uxs-pay { font-size: 17px; }
+  .uxs-note { font-size: 11.5px; padding: 0 9px; }
+}
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) {
+  #g-ultimatex { max-width: 760px; }
+  .ultimatex-controls { grid-template-rows: 64px 80px; gap: 8px; }
+  .uxb-cap { font-size: 12px; }
+  .uxb-val { font-size: 26px; }
+  .ultimatex-denom .uxb-val { font-size: 30px; }
+  .ultimatex-game .uxb-val { font-size: 20px; }
+  .ultimatex-max .uxb-cap, .ultimatex-max .uxb-val { font-size: 21px; }
+  .uxb-pips i { width: 7px; height: 7px; }
+  .ultimatex-deal { font-size: 34px; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 600px) {
+  .ultimatex-controls { grid-template-rows: 60px 60px 54px 76px; gap: 6px; }
+  .uxb-val { font-size: 23px; }
+  .ultimatex-deal { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ultimatex-card.in, .ultimatex-msg.win, .uxs-item.hit, .uxm-mult.pop-a, .uxm-mult.pop-b { animation: none !important; }
+}

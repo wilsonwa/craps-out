@@ -4,11 +4,11 @@ Craps (`app.js`) and blackjack (`blackjack.js`) are the two original tables. Eve
 table is a **hub game**: it is loaded on demand by `hub.js`, listed in the "Choose a game"
 picker, and saved through `save.js`. This is the contract.
 
-## Files (all in the repo root, ids: `roulette`, `baccarat`, `holdem`, `vpoker`)
+## Files (all in the repo root, ids: `roulette`, `baccarat`, `holdem`, `vpoker`, `ultimatex`)
 
 | File | What it is |
 |------|------------|
-| `<id>-engine.js` | The rules. No DOM, no timers. UMD like `blackjack-engine.js` (`root.XxxGame = ...`, `module.exports` under Node). Money in whole cents inside, dollars at the API edge. Must have `snapshot()` / `restore(snap)` (plain JSON, small: well under 8 KB) and accept an injected RNG (`opts.rng`, default `Math.random`) so tests can be exact. |
+| `<id>-engine.js` | The rules. No DOM, no timers. UMD like `blackjack-engine.js` (`root.XxxGame = ...`, `module.exports` under Node). Money in whole cents inside, dollars at the API edge. Must have `snapshot()` / `restore(snap)` (plain JSON, small: well under 8 KB) and accept an injected RNG (`opts.rng`, default `Math.random`) so tests can be exact. A game that shares another's rules has no engine of its own and names the file in its `GAMES` entry in `hub.js` (`engine: 'vpoker-engine.js'`, as `ultimatex` does). |
 | `<id>.js` | The table UI. Wrapped in an IIFE. Ends with `window.CasinoHub.define('<id>', function (ctx) { ... return controller; })`. |
 | `<id>.css` | Styles. **Every selector is prefixed `.<id>-`** or scoped under `#g-<id>` so nothing leaks into the other tables. |
 | `tests/<id>.test.js` | `node tests/<id>.test.js`, same tiny harness as `tests/blackjack.test.js`. |

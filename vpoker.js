@@ -61,7 +61,6 @@
     function still() { return !!(shell.reduceMotion && shell.reduceMotion.matches); }
     function visible() { return ctx.isVisible(); }
     function V() { return G.VARIANTS[game.getVariant()]; }
-    function coachOn() { return ui.coach && !game.getUltimate(); }   // the exact coach is for plain play: multipliers change the best hold
     function coinsText(n) { return n + (n === 1 ? ' coin' : ' coins'); }
     function fmtCoins(x) {
       var r = Math.round(x * 100) / 100;
@@ -123,10 +122,7 @@
     dom.msg.setAttribute('aria-live', 'polite');
     dom.hud = el('span', 'vpoker-hud', '');
     dom.hud.hidden = true;
-    dom.mult = el('span', 'vpoker-mult', '');
-    dom.mult.hidden = true;
     bar.appendChild(dom.title);
-    bar.appendChild(dom.mult);
     bar.appendChild(dom.msg);
     bar.appendChild(dom.hud);
     felt.appendChild(bar);
@@ -156,47 +152,33 @@
     dom.banner.appendChild(dom.bannerName);
     dom.banner.appendChild(dom.bannerWin);
     dom.hand.appendChild(dom.banner);
-    dom.stage = el('div', 'vpoker-stage');
-    dom.stage.appendChild(dom.hand);
-    dom.minis = el('div', 'vpoker-minis');
-    dom.minis.hidden = true;
-    dom.minis.setAttribute('aria-label', 'The other hands');
-    dom.stage.appendChild(dom.minis);
-    dom.miniList = [];
-    // Ultimate X: the pay table moves to the two sides of the hands, each hand with its multiplier flag
-    dom.mid = el('div', 'vpoker-mid');
-    dom.sideL = el('div', 'vpoker-side left');
-    dom.sideR = el('div', 'vpoker-side right');
-    dom.sideL.setAttribute('aria-hidden', 'true');
-    dom.sideR.setAttribute('aria-hidden', 'true');
-    dom.mid.appendChild(dom.sideL);
-    dom.mid.appendChild(dom.stage);
-    dom.mid.appendChild(dom.sideR);
-    felt.appendChild(dom.mid);
+    felt.appendChild(dom.hand);
     root.appendChild(felt);
 
     var controls = el('section', 'game-controls vpoker-controls');
     controls.setAttribute('aria-label', 'Controls');
-    // like a real machine: Hands, Bet One, DENOMINATION in the middle, Max Bet, Ultimate X, then Deal/Draw
-    function mbtn(cls, cap, label) {
-      var b = btn('ctl vpoker-mb ' + cls, '');
-      var c = el('span', 'vb-cap', cap), v = el('span', 'vb-val', '');
-      b.appendChild(c); b.appendChild(v);
-      b.setAttribute('aria-label', label);
-      b._v = v;
-      return b;
+    // like a real machine: coin value row, credits (1-5) row, then Max Bet and Deal
+    dom.coinBtns = [];
+    G.COIN_VALUES.forEach(function (d) {
+      var b = btn('ctl vpoker-den', money(d));
+      b.setAttribute('aria-label', 'Coin ' + money(d));
+      b.addEventListener('click', function () { onCoin(d); });
+      controls.appendChild(b);
+      dom.coinBtns.push({ b: b, d: d });
+    });
+    dom.credBtns = [];
+    for (var cn = 1; cn <= G.MAX_COINS; cn++) {
+      (function (n) {
+        var b = btn('ctl vpoker-cred', String(n));
+        b.setAttribute('aria-label', 'Bet ' + n + (n === 1 ? ' credit' : ' credits'));
+        b.addEventListener('click', function () { onCoins(n); });
+        controls.appendChild(b);
+        dom.credBtns.push({ b: b, n: n });
+      })(cn);
     }
-    dom.hands = mbtn('vpoker-hands', 'Hands', 'Number of hands');
-    dom.betOne = mbtn('vpoker-betone', 'Bet one', 'Bet one coin');
-    dom.denom = mbtn('vpoker-denom', 'Denom', 'Coin value');
-    dom.maxBet = mbtn('vpoker-max', 'Max bet', 'Max bet and deal');
-    dom.ux = mbtn('vpoker-ux', 'Ultimate X', 'Ultimate X multipliers');
+    dom.maxBet = btn('ctl vpoker-max', 'Max Bet');
     dom.deal = btn('roll vpoker-deal', 'Deal');
-    controls.appendChild(dom.hands);
-    controls.appendChild(dom.betOne);
-    controls.appendChild(dom.denom);
     controls.appendChild(dom.maxBet);
-    controls.appendChild(dom.ux);
     controls.appendChild(dom.deal);
     root.appendChild(controls);
 
@@ -268,17 +250,7 @@
     coinRow.appendChild(el('span', '', 'Coin value'));
     coinRow.appendChild(segCoin.el);
     secGame.appendChild(coinRow);
-    var segLines = seg(G.LINE_OPTIONS.map(function (n) { return { v: String(n), label: n === 1 ? '1' : String(n) }; }), function (v) { onLines(parseInt(v, 10)); });
-    var linesRow = el('div', 'vpoker-opt');
-    linesRow.appendChild(el('span', '', 'Hands at once'));
-    linesRow.appendChild(segLines.el);
-    secGame.appendChild(linesRow);
-    var segUx = seg([{ v: 'off', label: 'Off' }, { v: 'on', label: 'On' }], function (v) { onUx(v === 'on'); });
-    var uxRow = el('div', 'vpoker-opt');
-    uxRow.appendChild(el('span', '', 'Ultimate X'));
-    uxRow.appendChild(segUx.el);
-    secGame.appendChild(uxRow);
-    var gameNote = el('p', 'muted small', 'Change the game, coin or hands between hands.');
+    var gameNote = el('p', 'muted small', 'Change the game or coin between hands.');
     secGame.appendChild(gameNote);
 
     var secCoach = section('Hold coach', true);
@@ -308,8 +280,6 @@
       'Bet One adds a coin (one to five); Max Bet bets five and deals at once. Always play five coins: the royal flush pays 800 per coin only on a five-coin bet (250 per coin otherwise), which is worth about 1.5% of return.',
       'Jacks or Better 9/6: a pair of jacks or better is the lowest paying hand. With perfect play the game returns 99.54% (house edge 0.46%). Simple strategy, take the first that applies: a pat royal, straight flush or four of a kind; four to a royal (even breaking a flush or straight); a pat full house, flush, straight or three of a kind; four to a straight flush; two pair; a high pair (jacks or better); three to a royal; four to a flush; a low pair; four to an outside straight; two suited high cards; three to a straight flush; two unsuited high cards (the lowest two if you have three); 10 with a suited J, Q or K; one high card; otherwise draw five.',
       'Deuces Wild (full pay): every 2 is wild and the lowest paying hand is three of a kind. With perfect play it returns 100.76%, one of the few casino games where the player has the edge. Never throw away a deuce. With three deuces, keep only a wild royal or five of a kind besides them; with two, keep four of a kind or better or four to a royal, otherwise just the deuces. With no deuce, hold any paying hand (from two pair keep only one pair), four to a royal, four to a straight flush, three to a royal, four to a flush, then a pair, before drawing to straights.',
-      'Multi-hand play (3, 5 or 10 hands): one deal, and the cards you hold are kept on every hand. Each hand then draws its own replacements from a fresh deck, and every hand is paid separately. The bet is per hand, so ten hands at five coins is fifty coins.',
-      'Ultimate X: the bet is doubled, and every winning hand earns a multiplier on the same hand of the NEXT deal, which multiplies that hand\'s win (a pair of jacks paying 5 coins at 4x pays 20). The multiplier flags are on the pay table down the sides. A losing hand earns none. Earned multipliers still pay if you turn Ultimate X off, but only once, and are lost if you change the coin value, hands or game. They are bigger the more hands you play on some hands (see the flags). These are IGT\'s published tables; Jacks or Better uses the 8/6 table for its multipliers and Deuces Wild the 25/16/13/4/3/2 table, and one hand uses the three-hand column. The best hold depends on the multipliers, so the hold coach switches off in this mode.',
       'Turn on the hold coach to check every decision exactly. It counts mistakes and what they cost in the session stats above.',
     ].forEach(function (t) { secRules.appendChild(el('p', 'small', t)); });
 
@@ -340,10 +310,8 @@
       var idle = game.getPhase() === 'idle';
       segVariant.sync(game.getVariant(), !idle || ui.busy);
       segCoin.sync(String(game.getCoinValue()), !idle || ui.busy);
-      segLines.sync(String(game.getLines()), !idle || ui.busy);
-      segUx.sync(game.getUltimate() ? 'on' : 'off', !idle || ui.busy);
       segCoach.sync(ui.coach ? 'on' : 'off', false);
-      gameNote.textContent = idle ? 'Change the game, coin or hands between hands.' : 'Finish the hand in play to change these.';
+      gameNote.textContent = idle ? 'Change the game or coin between hands.' : 'Finish the hand in play to change the game or coin.';
       var s = game.getStats();
       statsTable.innerHTML = '';
       function row(k, v) {
@@ -384,39 +352,6 @@
       dom.pay.appendChild(body);
     }
 
-    function buildSides() {
-      var variant = game.getVariant(), v = G.VARIANTS[variant];
-      dom.sideL.innerHTML = '';
-      dom.sideR.innerHTML = '';
-      dom.sideItems = {};
-      var cats = payRows(variant), half = Math.floor(cats.length / 2);
-      cats.forEach(function (cat, i) {
-        var item = el('div', 'vs-item');
-        var box = el('div', 'vs-box');
-        var name = el('span', 'vs-name', v.cats[cat][0]);
-        var pay = el('span', 'vs-pay', '');
-        box.appendChild(name);
-        box.appendChild(pay);
-        var mx = G.uxMult(variant, game.getLines(), cat);
-        var flag = el('span', 'vs-x', '×' + mx);
-        if (mx >= 8) flag.classList.add('big');
-        item.appendChild(box);
-        item.appendChild(flag);
-        (i < half ? dom.sideL : dom.sideR).appendChild(item);
-        dom.sideItems[cat] = { item: item, pay: pay };
-      });
-      dom.sides = variant + game.getLines();
-    }
-    function renderSides(st, hold, made, r) {
-      if (dom.sides !== st.variant + st.lines) buildSides();
-      Object.keys(dom.sideItems).forEach(function (k) {
-        var cat = +k, S = dom.sideItems[k];
-        setText(S.pay, String(G.payFor(st.variant, cat, st.coins)));
-        S.item.classList.toggle('made', hold && cat === made);
-        S.item.classList.toggle('hit', !hold && !!r && r.rows && r.rows.some(function (x) { return x.cat === cat && x.pay > 0; }));
-      });
-    }
-
     function render() {
       var st = game.getState();
       if (dom.pay.dataset.variant !== st.variant) buildPayTable();
@@ -443,15 +378,12 @@
         row.cells.forEach(function (td, i) { td.classList.toggle('on', i + 1 === st.coins); });
       });
 
-      felt.classList.toggle('ux', st.ultimate);
-      if (st.ultimate) renderSides(st, hold, made, r);
-
       // the bar over the cards
       setText(dom.title, V().name);
       var msg;
       if (hold) msg = ui.waitDraw ? 'Coach is checking…' : 'Hold, then Draw';
-      else if (r) msg = r.payTotal > 0 ? 'Paid ' + coinsText(r.payTotal) : 'Deal again';
-      else msg = 'Bet ' + coinsText(st.coins) + (st.lines > 1 ? ' × ' + st.lines + ' hands' : '') + (st.ultimate ? ' · X' : '') + ' · Deal';
+      else if (r) msg = r.pay > 0 ? 'Paid ' + coinsText(r.pay) : 'Deal again';
+      else msg = 'Bet ' + coinsText(st.coins) + ' · Deal';
       setText(dom.msg, msg);
       renderHud();
 
@@ -477,10 +409,9 @@
       // banner after the draw
       var showBanner = !hold && !!r && !ui.busy;
       if (showBanner) {
-        dom.banner.classList.toggle('lose', r.payTotal === 0);
-        var multi = st.lines > 1;
-        setText(dom.bannerName, r.payTotal > 0 ? (multi ? 'Total' : r.name) : 'Game over');
-        setText(dom.bannerWin, r.payTotal > 0 ? 'Win ' + money(r.win) : '');
+        dom.banner.classList.toggle('lose', r.pay === 0);
+        setText(dom.bannerName, r.pay > 0 ? r.name : 'Game over');
+        setText(dom.bannerWin, r.pay > 0 ? 'Win ' + money(r.win) : '');
       }
       dom.banner.hidden = !showBanner;
 
@@ -488,83 +419,19 @@
       var idle = !hold;
       setText(dom.deal, hold ? 'Draw' : 'Deal');
       dom.deal.disabled = ui.busy;
-      felt.classList.toggle('multi', st.lines > 1);
-      renderMinis(st);
-      [dom.maxBet, dom.hands, dom.betOne, dom.denom, dom.ux].forEach(function (b) { b.disabled = ui.busy || !idle; });
-      setText(dom.hands._v, String(st.lines));
-      dom.hands.classList.toggle('on', st.lines > 1);
-      setText(dom.betOne._v, String(st.coins));
-      setText(dom.denom._v, money(st.coinValue));
-      setText(dom.maxBet._v, '× ' + G.MAX_COINS);
-      setText(dom.ux._v, st.ultimate ? 'ON' : 'OFF');
-      dom.ux.setAttribute('aria-pressed', st.ultimate ? 'true' : 'false');
-      dom.ux.classList.toggle('on', st.ultimate);
+      dom.maxBet.disabled = ui.busy || !idle;
+      dom.coinBtns.forEach(function (o) {
+        o.b.disabled = ui.busy || !idle;
+        o.b.setAttribute('aria-pressed', o.d === st.coinValue ? 'true' : 'false');
+        o.b.classList.toggle('on', o.d === st.coinValue);
+      });
+      dom.credBtns.forEach(function (o) {
+        var cur = st.coins;
+        o.b.disabled = ui.busy || !idle;
+        o.b.setAttribute('aria-pressed', o.n === cur ? 'true' : 'false');
+        o.b.classList.toggle('on', o.n === cur);
+      });
       if (menu.isOpen()) renderMenu();
-    }
-
-    // ----- the other hands of a multi-hand game, small, under the main one -----
-    function buildMinis(n) {
-      dom.minis.innerHTML = '';
-      dom.miniList = [];
-      for (var k = 0; k < n; k++) {
-        var box = el('div', 'vpoker-mini');
-        var head = el('div', 'vm-head');
-        var mult = el('span', 'vm-mult', '');
-        var name = el('span', 'vm-name', '');
-        head.appendChild(mult);
-        head.appendChild(name);
-        var cards = el('div', 'vm-cards');
-        var cs = [];
-        for (var i = 0; i < 5; i++) { var c = el('span', 'vm-card back', ''); cards.appendChild(c); cs.push(c); }
-        box.appendChild(head);
-        box.appendChild(cards);
-        dom.minis.appendChild(box);
-        dom.miniList.push({ box: box, mult: mult, name: name, cards: cs, key: [] });
-      }
-      dom.minis.dataset.n = String(n);
-      dom.minis.hidden = n === 0;
-    }
-    function setMini(node, c, wild, delay) {
-      if (!c) { node.className = 'vm-card back'; node.textContent = ''; return; }
-      node.className = 'vm-card' + (c.s === 'H' || c.s === 'D' ? ' red' : '') + (wild ? ' wild' : '');
-      node.textContent = c.r + SUIT[c.s] + '︎';
-      if (delay != null && !still()) {
-        void node.offsetWidth;
-        node.classList.add('in');
-        node.style.setProperty('--d', delay + 'ms');
-      }
-    }
-    function renderMinis(st) {
-      var n = st.lines - 1;
-      if (dom.miniList.length !== n) { buildMinis(n); dom.minisN = n; fit(); }
-      var hold = st.phase === 'hold', r = st.result, rows = r && r.rows;
-      var wildOn = st.variant === 'deuces';
-      var anim = ui.miniAnim;
-      ui.miniAnim = null;
-      for (var k = 0; k < n; k++) {
-        var M = dom.miniList[k], line = k + 1;
-        for (var i = 0; i < 5; i++) {
-          var c = null, key = '';
-          if (hold) { if (st.held[i] && st.cards[i]) { c = st.cards[i]; key = c.r + c.s; } }
-          else if (rows && rows[line]) { c = rows[line].cards[i]; key = c.r + c.s; }
-          var d = anim && !hold && rows ? anim(i) : null;
-          if (key !== M.key[i] || d != null) {
-            setMini(M.cards[i], c, c && wildOn && c.r === '2', d);
-            M.key[i] = key;
-          }
-        }
-        var row = !hold && rows && !ui.busy ? rows[line] : null;
-        M.box.classList.toggle('win', !!row && row.pay > 0);
-        setText(M.name, row && row.pay > 0 ? (dom.minis.dataset.cols === '1' ? row.name + ' · ' : '') + money(row.win) : '');
-        M.box.title = row && row.pay > 0 ? row.name : '';
-        var m = st.mults[line];
-        setText(M.mult, m > 1 ? 'NEXT ×' + m : '');
-        M.mult.classList.toggle('big', m >= 5);
-      }
-      var m0 = st.mults[0];
-      dom.mult.hidden = !st.ultimate && m0 === 1;
-      setText(dom.mult, m0 > 1 ? 'NEXT ×' + m0 : st.ultimate ? 'Ultimate X' : '');
-      dom.mult.classList.toggle('big', m0 >= 5);
     }
 
     function drawCard(node, c, variant, delay) {
@@ -593,7 +460,7 @@
 
     function renderHud() {
       var h = dom.hud;
-      if (!coachOn()) { h.hidden = true; return; }
+      if (!ui.coach) { h.hidden = true; return; }
       h.hidden = false;
       var s = game.getStats();
       var txt;
@@ -611,18 +478,6 @@
     /** Size the cards to the room the hand area really has. */
     function fit() {
       if (!visible()) return;
-      if (!dom.minis.hidden) {
-        var n = dom.miniList.length, land = dom.stage.clientWidth > dom.stage.clientHeight * 1.15;
-        var cols = n <= 2 ? 1 : n <= 4 ? 2 : 3;
-        dom.minis.style.setProperty('--mcols', cols);
-        dom.minis.dataset.cols = String(cols);
-        var mwid = dom.minis.clientWidth;
-        if (mwid) {
-          var mw = (mwid - (cols - 1) * 6) / cols;          // one mini hand
-          var cwm = Math.max(10, Math.min(cols === 1 ? 48 : 40, Math.floor((mw - 8 - 8) / 5)));
-          dom.minis.style.setProperty('--mw', cwm + 'px');
-        }
-      }
       var w = dom.hand.clientWidth, h = dom.hand.clientHeight;
       if (!w || !h) return;
       var holdH = dom.slots[0].hold.offsetHeight || 56;
@@ -644,7 +499,7 @@
     }
     function startAnalysis() {
       stopAnalysis();
-      if (!coachOn() || game.getPhase() !== 'hold') return;
+      if (!ui.coach || game.getPhase() !== 'hold') return;
       var an = game.analyzer();
       ui.an = an;
       pump(an);
@@ -738,7 +593,7 @@
       if (!game.canDeal()) {
         var cv = game.getCoinValue(), bal = game.getBalance();
         if (bal < 1) { checkBroke(); return; }
-        if (bal >= cv) ctx.toast('Not enough credit for that bet. Bet fewer coins or hands.', 'warn');
+        if (bal >= cv) ctx.toast('Not enough credit for ' + coinsText(game.getCoins()) + '. Bet fewer coins.', 'warn');
         else ctx.toast('Not enough credit for a ' + money(cv) + ' coin. Pick a smaller coin.', 'warn');
         return;
       }
@@ -762,7 +617,7 @@
 
     function onDraw() {
       if (ui.busy || game.getPhase() !== 'hold' || !coachBox.hidden) return;
-      if (coachOn()) {
+      if (ui.coach) {
         if (!ui.an) startAnalysis();
         if (ui.an && !ui.an.done) { ui.waitDraw = true; render(); return; }
         if (ui.an && !coachCheck()) return;
@@ -780,24 +635,18 @@
       r.replaced.forEach(function (slot, k) { ui.anim[slot] = k * gap; });
       if (r.replaced.length) soundCards(r.replaced.length, gap);
       var wait = r.replaced.length && !still() ? (r.replaced.length - 1) * gap + 300 : 0;
-      if (r.rows && r.rows.length > 1 && r.replaced.length) {
-        // the other hands flip after the main one
-        var rep = r.replaced;
-        ui.miniAnim = function (slot) { return rep.indexOf(slot) >= 0 ? 120 + slot * 30 : null; };
-        wait = Math.max(wait, still() ? 0 : 120 + 4 * 30 + 300);
-      }
       lockFor(wait, function () { settle(r); });
       ctx.changed();
     }
 
     function settle(r) {
       if (visible()) {
-        if (r.payTotal > 0) {
-          var big = r.payTotal >= 50 * r.coins || (r.variant === 'deuces' && r.cat >= 8);
+        if (r.pay > 0) {
+          var big = r.pay >= 50 * r.coins || (r.variant === 'deuces' && r.cat >= 8);
           shell.play(big ? 'fanfare' : 'win');
         }
       }
-      if (r.payTotal > 0 && !still()) {
+      if (r.pay > 0 && !still()) {
         dom.win.classList.remove('bump');
         void dom.win.offsetWidth;
         dom.win.classList.add('bump');
@@ -834,32 +683,6 @@
       if (!r.success) { ctx.toast(r.message, 'warn'); return; }
       shell.play('chip');
       render();
-      ctx.changed();
-    }
-    function onLines(n) {
-      if (ui.busy || game.getPhase() !== 'idle') return;
-      var r = game.setLines(n);
-      if (!r.success) { ctx.toast(r.message, 'warn'); return; }
-      shell.play('chip');
-      dom.slots.forEach(function (S) { S.key = '?'; });
-      render();
-      fit();
-      if (menu.isOpen()) renderMenu();
-      ctx.changed();
-    }
-    function onHandsCycle() {
-      var list = G.LINE_OPTIONS, k = list.indexOf(game.getLines());
-      onLines(list[(k + 1) % list.length]);
-    }
-    function onUx(on) {
-      if (ui.busy || game.getPhase() !== 'idle') return;
-      var r = game.setUltimate(on);
-      if (!r.success) { ctx.toast(r.message, 'warn'); return; }
-      shell.play('chip');
-      render();
-      fit();
-      requestAnimationFrame(fit);
-      if (menu.isOpen()) renderMenu();
       ctx.changed();
     }
     function onMaxBet() {
@@ -917,10 +740,6 @@
 
     dom.deal.addEventListener('click', onDeal);
     dom.maxBet.addEventListener('click', onMaxBet);
-    dom.hands.addEventListener('click', onHandsCycle);
-    dom.betOne.addEventListener('click', onBetOne);
-    dom.denom.addEventListener('click', onCoinCycle);
-    dom.ux.addEventListener('click', function () { onUx(!game.getUltimate()); });
 
     document.addEventListener('keydown', function (e) {
       if (!visible() || menu.isOpen() || !coachBox.hidden) return;
@@ -947,6 +766,10 @@
     function snapshot() { return { v: 1, game: game.snapshot(), coach: ui.coach }; }
     function applySnap(snap) {
       if (!snap || typeof snap !== 'object' || !snap.game) return false;
+      // this is the one-hand machine: a save from multi-hand or Ultimate X play is not its own
+      var sg = snap.game;
+      if ((sg.lines !== undefined && sg.lines !== 1) || (sg.ux !== undefined && sg.ux !== false)) return false;
+      if (Array.isArray(sg.mults) && sg.mults.some(function (m) { return m !== 1; })) return false;
       if (!game.restore(snap.game)) return false;
       if (typeof snap.coach === 'boolean') {
         ui.coach = snap.coach;
@@ -962,7 +785,7 @@
       stopAnalysis();
       if (!applySnap(snap)) return;
       dom.slots.forEach(function (S) { S.key = '?'; S.slot.classList.remove('best'); });
-      if (coachOn() && game.getPhase() === 'hold') startAnalysis();
+      if (ui.coach && game.getPhase() === 'hold') startAnalysis();
       render();
       fit();
     }
@@ -986,8 +809,6 @@
         setCoach: setCoach,
         setVariant: onVariant,
         setCoin: onCoin,
-        setLines: onLines,
-        setUltimate: onUx,
         setRandom: function (fn) { game.setRandom(fn); },
         analyzer: function () { return ui.an; },
         isBusy: function () { return ui.busy; },
@@ -1004,7 +825,7 @@
         render();
         fit();
         requestAnimationFrame(fit);
-        if (coachOn() && game.getPhase() === 'hold' && !ui.an) startAnalysis();
+        if (ui.coach && game.getPhase() === 'hold' && !ui.an) startAnalysis();
       },
       hide: function () {
         if (ui.advice) { ui.advice = null; coachBox.hidden = true; dom.slots.forEach(function (S) { S.slot.classList.remove('best'); }); }

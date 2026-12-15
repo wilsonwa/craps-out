@@ -25,7 +25,7 @@
   var LOCAL_KEY = 'craps.save';
   var PLAYER_KEY = 'craps.player';
   var SYNC_KEY = 'craps.sync';
-  var SECTIONS = ['craps', 'bj', 'roulette', 'baccarat', 'holdem', 'vpoker'];
+  var SECTIONS = ['craps', 'bj', 'roulette', 'baccarat', 'holdem', 'vpoker', 'ultimatex'];
   var PREF_KEYS = ['game', 'chip', 'sound', 'decks', 'coach', 'count', 'million'];
   var LOCAL_DELAY = 300;
   var PUSH_DELAY = 2000;
