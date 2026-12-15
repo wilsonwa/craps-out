@@ -25,7 +25,7 @@
   var LOCAL_KEY = 'craps.save';
   var PLAYER_KEY = 'craps.player';
   var SYNC_KEY = 'craps.sync';
-  var SECTIONS = ['craps', 'bj'];
+  var SECTIONS = ['craps', 'bj', 'roulette', 'baccarat', 'holdem', 'vpoker'];
   var PREF_KEYS = ['game', 'chip', 'sound', 'decks', 'coach', 'count', 'million'];
   var LOCAL_DELAY = 300;
   var PUSH_DELAY = 2000;
@@ -59,10 +59,17 @@
   }
   /** What a document holds, without the time stamp: equal bodies need no save. */
   function bodyOf(d) {
-    return JSON.stringify({ craps: d.craps || null, bj: d.bj || null, prefs: normPrefs(d.prefs) });
+    var o = {};
+    SECTIONS.forEach(function (n) { o[n] = d[n] || null; });
+    o.prefs = normPrefs(d.prefs);
+    return JSON.stringify(o);
   }
   /** Just the tables: savedAt moves only when these change, so a preference alone never outranks play. */
-  function tablesOf(d) { return JSON.stringify({ craps: d.craps || null, bj: d.bj || null }); }
+  function tablesOf(d) {
+    var o = {};
+    SECTIONS.forEach(function (n) { o[n] = d[n] || null; });
+    return JSON.stringify(o);
+  }
   function normalizeCode(s) { return String(s || '').replace(/[^0-9a-z]/gi, '').toUpperCase(); }
   function showCode(c) { return c ? c.slice(0, 4) + '-' + c.slice(4) : ''; }
 
@@ -118,7 +125,7 @@
     clearTimeout(localTimer);
     localTimer = 0;
     if (pending) return false; // a server copy is about to replace the tables
-    if (!regs.craps && !regs.bj) return false;
+    if (!SECTIONS.some(function (n) { return !!regs[n]; })) return false;
     var d = build();
     var body = bodyOf(d);
     if (body === lastBody) return false;

@@ -1098,8 +1098,6 @@
     $('bj-quiz-up').addEventListener('click', function () { stepQuiz(1); });
     $('bj-quiz-skip').addEventListener('click', function () { closeQuiz(false); });
     $('bj-quiz-check').addEventListener('click', function () { closeQuiz(true); });
-    $('btn-to-craps').addEventListener('click', function () { show('craps'); });
-    $('btn-to-bj').addEventListener('click', function () { show('bj'); });
 
     document.addEventListener('keydown', function (e) {
       if (!visible()) return;

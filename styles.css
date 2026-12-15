@@ -1778,3 +1778,51 @@ body.rolling .roll { filter: grayscale(0.5) brightness(0.75); }
 .game-switch { width: 100%; margin: 4px 0 8px; }
 /* blackjack was the last table: hide craps until blackjack.js has taken over */
 html.boot-bj #app { visibility: hidden; }
+
+/* ===== Game hub (hub.js): the picker and the shell every extra table sits in ===== */
+.game-root {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: var(--app-h, 100dvh);
+  max-width: 640px;
+  padding:
+    calc(var(--safe-top) + var(--pad) + var(--top-fade, 0px))
+    calc(var(--safe-right) + var(--pad))
+    calc(var(--safe-bottom) + var(--pad))
+    calc(var(--safe-left) + var(--pad));
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "meters" "felt" "tray" "controls";
+  overflow: hidden;
+  touch-action: none;
+}
+.game-root[hidden] { display: none; }
+.game-root .meters { grid-area: meters; }
+.game-root .tray { grid-area: tray; }
+.game-root .game-controls { grid-area: controls; }
+@media (orientation: portrait) {
+  .game-root .meters {
+    grid-template-columns: 1.35fr 1fr 1fr 0.8fr 40px;
+    grid-template-rows: auto;
+    grid-template-areas: none;
+  }
+  .game-root .meters > * { grid-area: auto; }
+  .game-root .meters .menu-btn { min-height: 40px; }
+}
+.hub-grid { display: grid; gap: 10px; margin: 4px 0 12px; }
+.hub-card {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 12px 14px; text-align: left; color: var(--cream);
+  background: linear-gradient(#3a342f, #1f1b17);
+  border: 1px solid rgba(217, 180, 91, 0.45); border-radius: 12px;
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.hub-card.on { border-color: #f2c34a; box-shadow: 0 0 0 2px rgba(242, 195, 74, 0.35); }
+.hub-icon { font-size: 28px; width: 38px; text-align: center; line-height: 1; flex: none; }
+.hub-txt { display: grid; gap: 2px; min-width: 0; }
+.hub-txt b { font-size: 16px; }
+.hub-txt small { font-size: 12px; color: rgba(255, 244, 214, 0.7); line-height: 1.3; }

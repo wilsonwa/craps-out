@@ -1465,7 +1465,7 @@
     var vv = window.visualViewport;
     var dm = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     var appH = cs.getPropertyValue('--app-h').trim();
-    $('diag').textContent = 'v23 · win ' + window.innerWidth + '×' + window.innerHeight +
+    $('diag').textContent = 'v24 · win ' + window.innerWidth + '×' + window.innerHeight +
       ' · vv ' + (vv ? Math.round(vv.width) + '×' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : 'n/a') +
       ' · scr ' + screen.width + '×' + screen.height +
       ' · safe ' + px('--safe-top') + '/' + px('--safe-right') + '/' + px('--safe-bottom') + '/' + px('--safe-left') +
@@ -1854,21 +1854,10 @@
       })();
     }
     var lastTable = Save ? Save.pref('game') : undefined;
-    if (lastTable !== 'bj' && lastTable !== 'craps') {
+    if (!lastTable) {
       try { lastTable = localStorage.getItem('craps.game'); } catch (err) { /* ignore */ }
     }
-    var gotoBj = $('btn-to-bj');
-    gotoBj.addEventListener('click', function () {
-      // once loaded, blackjack.js has its own handler on this button
-      if (bjState === 2) return;
-      gotoBj.textContent = 'Loading\u2026';
-      loadBlackjack(function (ok) {
-        gotoBj.textContent = 'Play Blackjack';
-        if (ok && window.CasinoBlackjack) window.CasinoBlackjack.show('bj');
-        else toast('Could not load blackjack. Check your connection.', 'warn');
-      });
-    });
-    $('btn-menu').addEventListener('click', function () { loadBlackjack(null, 'craps'); });
+    // the picker (hub.js) preloads blackjack; the other tables load when chosen
     if (DEBUG || lastTable === 'bj') loadBlackjack(null, lastTable === 'bj' ? 'bj' : 'craps');
 
     // What the blackjack table (blackjack.js) shares with this one: sound,
@@ -1895,6 +1884,8 @@
       confirm: confirmDialog,
       heal: healViewport,
       closeMenu: closeMenu,
+      loadBlackjack: function (cb) { loadBlackjack(cb, 'craps'); },
+      toast: toast,
       diag: function () { renderDiag(); return $('diag').textContent; },
       // the craps table was hidden while blackjack was up: redraw and refit it
       refresh: function () { render(); fitMeters(true); },

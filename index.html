@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Craps &amp; Blackjack</title>
-  <meta name="description" content="Bubble craps and blackjack tables for iPhone, playable offline.">
+  <title>Craps &amp; Casino Games</title>
+  <meta name="description" content="Craps, blackjack, roulette, baccarat, Texas hold&rsquo;em and video poker for iPhone, playable offline.">
   <link rel="stylesheet" href="styles.css">
   <script>
-    /* The blackjack files load on demand (app.js). If blackjack was the last table,
+    /* The other tables' files load on demand (app.js). If blackjack was the last table,
        keep the craps table out of sight until they arrive instead of flashing it. */
-    try { if (localStorage.getItem('craps.game') === 'bj') document.documentElement.className += ' boot-bj'; } catch (e) {}
+    try { var g = localStorage.getItem('craps.game'); if (g && g !== 'craps') document.documentElement.className += ' boot-bj'; } catch (e) {}
   </script>
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -261,7 +261,7 @@
         <button type="button" id="menu-close" class="sheet-close" aria-label="Close menu">&times;</button>
       </div>
       <div class="sheet-body" id="sheet-body">
-        <button type="button" id="btn-to-bj" class="btn-pri game-switch">Play Blackjack</button>
+        <button type="button" id="btn-games" class="btn-pri game-switch">Choose a game</button>
         <div class="sheet-actions">
           <button type="button" id="btn-sound" class="btn-sec" aria-pressed="true">Sound: On</button>
           <button type="button" id="btn-newgame" class="btn-danger">New Game</button>
@@ -363,7 +363,7 @@
         <button type="button" id="bj-menu-close" class="sheet-close" aria-label="Close menu">&times;</button>
       </div>
       <div class="sheet-body" id="bj-sheet-body">
-        <button type="button" id="btn-to-craps" class="btn-pri game-switch">Play Craps</button>
+        <button type="button" id="bj-btn-games" class="btn-pri game-switch">Choose a game</button>
         <div class="sheet-actions">
           <button type="button" id="bj-sound" class="btn-sec" aria-pressed="true">Sound: On</button>
           <button type="button" id="bj-newgame" class="btn-danger">New Game</button>
@@ -433,6 +433,7 @@
   <script src="save.js"></script>
   <script src="craps-engine.js"></script>
   <script src="app.js"></script>
+  <script src="hub.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('service-worker.js').catch(function () {});

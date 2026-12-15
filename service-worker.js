@@ -1,4 +1,4 @@
-const CACHE = 'craps-v23-sync';
+const CACHE = 'craps-v24-hub';
 const ASSETS = [
   '.',
   'index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   'save.js',
   'craps-engine.js',
   'app.js',
+  'hub.js',
   'blackjack.css',
   'blackjack-engine.js',
   'blackjack.js',
