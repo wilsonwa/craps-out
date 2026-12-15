@@ -110,6 +110,14 @@
   var VARIANT_IDS = ['job', 'deuces'];
   var COIN_VALUES = [100, 500, 2500, 10000, 50000]; // cents: $1, $5, $25, $100, $500
   var MAX_COINS = 5;
+  var LINE_OPTIONS = [1, 3, 5, 10];   // hands played at once (Triple / Five / Ten Play)
+  // Ultimate X: a winning hand earns a multiplier for the SAME line of the next hand. By category.
+  // Approximations of the published tables, tuned so the game returns roughly 97-99% (not verified against IGT).
+  var UX_MULT = {
+    job: [1, 2, 3, 4, 4, 5, 8, 11, 12, 12],
+    deuces: [1, 2, 3, 4, 5, 6, 8, 10, 12, 12, 12],
+  };
+  var MAX_MULT = 12;
 
   /** Pay for a category in coins, for a bet of `coins` coins. */
   function payFor(variant, cat, coins) {
@@ -337,6 +345,8 @@
     this._variant = VARIANTS[options.variant] ? options.variant : 'job';
     this._coinValue = COIN_VALUES.indexOf(toCents(options.coinValue || 0)) >= 0 ? toCents(options.coinValue) : 500;
     this._coins = options.coins >= 1 && options.coins <= MAX_COINS ? options.coins | 0 : MAX_COINS;
+    this._lines = LINE_OPTIONS.indexOf(options.lines) >= 0 ? options.lines : 1;
+    this._ux = !!options.ultimate;
     this._fresh();
   }
 
@@ -348,9 +358,15 @@
     this._stub = [];      // 47 ints, the draw order; empty when idle
     this._bet = 0;        // coins bet on the hand in play
     this._betCents = 0;
-    this._last = null;    // { cat, pay (coins), win (cents), coins, variant }
+    this._last = null;    // { cat, pay (coins), win (cents), coins, variant }; line 1's hand, win = all lines
+    this._rows = null;    // after a draw: one { cards, cat, pay, mult, win, next } per line
+    this._mults = this._ones(this._lines);   // Ultimate X: the multiplier each line plays with next
     this._stats = { hands: 0, coinsIn: 0, coinsOut: 0, inCents: 0, outCents: 0, coached: 0, mistakes: 0, cost: 0 };
   };
+
+  VideoPokerGame.prototype._ones = function (n) { var a = []; while (n-- > 0) a.push(1); return a; };
+  VideoPokerGame.prototype._unit = function () { return this._coins * this._coinValue * (this._ux ? 2 : 1); };
+  VideoPokerGame.prototype._cost = function () { return this._unit() * this._lines; };
 
   VideoPokerGame.prototype.reset = function () { this._stack = []; this._fresh(); };
   VideoPokerGame.prototype.setRandom = function (fn) { if (typeof fn === 'function') this._random = fn; };
@@ -389,13 +405,14 @@
   VideoPokerGame.prototype.setVariant = function (v) {
     if (!VARIANTS[v]) return { success: false, message: 'Unknown game.' };
     if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
-    if (v !== this._variant) { this._variant = v; this._last = null; this._cards = []; }
+    if (v !== this._variant) { this._variant = v; this._last = null; this._rows = null; this._cards = []; this._mults = this._ones(this._lines); }
     return { success: true };
   };
   VideoPokerGame.prototype.setCoinValue = function (dollars) {
     var c = toCents(dollars);
     if (COIN_VALUES.indexOf(c) < 0) return { success: false, message: 'Coins are $1, $5, $25, $100 or $500.' };
     if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
+    if (c !== this._coinValue) this._mults = this._ones(this._lines);
     this._coinValue = c;
     return { success: true };
   };
@@ -403,7 +420,22 @@
     n = n | 0;
     if (n < 1 || n > MAX_COINS) return { success: false, message: 'Bet 1 to 5 coins.' };
     if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
+    if (n !== this._coins) this._mults = this._ones(this._lines);
     this._coins = n;
+    return { success: true };
+  };
+  /** Hands played at once: 1, 3, 5 or 10. */
+  VideoPokerGame.prototype.setLines = function (n) {
+    if (LINE_OPTIONS.indexOf(n) < 0) return { success: false, message: 'Play 1, 3, 5 or 10 hands.' };
+    if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
+    if (n !== this._lines) { this._lines = n; this._last = null; this._rows = null; this._cards = []; this._mults = this._ones(n); }
+    return { success: true };
+  };
+  /** Ultimate X on or off: doubles the bet, and winning hands earn multipliers for the next hand. */
+  VideoPokerGame.prototype.setUltimate = function (on) {
+    if (this._phase !== 'idle') return { success: false, message: 'Finish the hand first.' };
+    on = !!on;
+    if (on !== this._ux) { this._ux = on; this._mults = this._ones(this._lines); }
     return { success: true };
   };
   /** Bet One: one more coin, back to one after five. */
@@ -413,12 +445,12 @@
 
   // ----- play -----
   VideoPokerGame.prototype.canDeal = function () {
-    return this._phase === 'idle' && this._coins * this._coinValue <= this._balance;
+    return this._phase === 'idle' && this._cost() <= this._balance;
   };
   VideoPokerGame.prototype.deal = function () {
     if (this._phase !== 'idle') return { success: false, message: 'A hand is in play.' };
-    var cost = this._coins * this._coinValue;
-    if (cost > this._balance) return { success: false, message: 'Not enough credit for ' + this._coins + (this._coins === 1 ? ' coin.' : ' coins.') };
+    var cost = this._cost();
+    if (cost > this._balance) return { success: false, message: 'Not enough credit for this bet.' };
     var deck = this._shuffle();
     this._balance -= cost;
     this._bet = this._coins;
@@ -427,9 +459,10 @@
     this._stub = deck.slice(5);
     this._held = [false, false, false, false, false];
     this._last = null;
+    this._rows = null;
     this._phase = 'hold';
     this._stats.hands++;
-    this._stats.coinsIn += this._bet;
+    this._stats.coinsIn += cost / this._coinValue;
     this._stats.inCents += cost;
     return { success: true, cards: this.getCards() };
   };
@@ -453,18 +486,38 @@
   };
   VideoPokerGame.prototype.draw = function () {
     if (this._phase !== 'hold') return { success: false, message: 'Deal first.' };
-    var k = 0, i, replaced = [];
-    for (i = 0; i < 5; i++) {
-      if (!this._held[i]) { this._cards[i] = this._stub[k++]; replaced.push(i); }
+    var k = 0, i, l, replaced = [];
+    for (i = 0; i < 5; i++) if (!this._held[i]) replaced.push(i);
+    var rows = [], totalWin = 0, totalPay = 0, ux = this._ux, variant = this._variant;
+    for (l = 0; l < this._lines; l++) {
+      // every line draws from its own shuffle of the 47 cards left; line 1 uses the saved stub
+      var stub = this._stub;
+      if (l > 0) {
+        stub = this._stub.slice();
+        for (i = stub.length - 1; i > 0; i--) {
+          var j = Math.floor(this._random() * (i + 1));
+          if (j > i) j = i;
+          var t = stub[i]; stub[i] = stub[j]; stub[j] = t;
+        }
+      }
+      var c = this._cards.slice();
+      k = 0;
+      for (i = 0; i < 5; i++) if (!this._held[i]) c[i] = stub[k++];
+      var cat = EVAL[variant](c[0], c[1], c[2], c[3], c[4]);
+      var pay = payFor(variant, cat, this._bet);
+      var mult = ux ? this._mults[l] : 1;
+      var win = pay * mult * this._coinValue;
+      rows.push({ cards: c, cat: cat, pay: pay, mult: mult, win: win, next: ux && pay > 0 ? UX_MULT[variant][cat] : 1 });
+      totalWin += win;
+      totalPay += pay * mult;
     }
-    var c = this._cards;
-    var cat = EVAL[this._variant](c[0], c[1], c[2], c[3], c[4]);
-    var pay = payFor(this._variant, cat, this._bet);
-    var win = pay * this._coinValue;
-    this._balance += win;
-    this._stats.coinsOut += pay;
-    this._stats.outCents += win;
-    this._last = { cat: cat, pay: pay, win: win, coins: this._bet, variant: this._variant };
+    if (ux) this._mults = rows.map(function (r) { return r.next; });
+    this._cards = rows[0].cards.slice();
+    this._rows = rows;
+    this._balance += totalWin;
+    this._stats.coinsOut += totalPay;
+    this._stats.outCents += totalWin;
+    this._last = { cat: rows[0].cat, pay: rows[0].pay, win: totalWin, coins: this._bet, variant: variant };
     this._phase = 'idle';
     this._stub = [];
     this._bet = 0;
@@ -490,7 +543,10 @@
   VideoPokerGame.prototype.getVariant = function () { return this._variant; };
   VideoPokerGame.prototype.getCoinValue = function () { return toDollars(this._coinValue); };
   VideoPokerGame.prototype.getCoins = function () { return this._phase === 'hold' ? this._bet : this._coins; };
-  VideoPokerGame.prototype.getBet = function () { return toDollars(this._phase === 'hold' ? this._betCents : this._coins * this._coinValue); };
+  VideoPokerGame.prototype.getBet = function () { return toDollars(this._phase === 'hold' ? this._betCents : this._cost()); };
+  VideoPokerGame.prototype.getLines = function () { return this._lines; };
+  VideoPokerGame.prototype.getUltimate = function () { return this._ux; };
+  VideoPokerGame.prototype.getMults = function () { return this._mults.slice(); };
   VideoPokerGame.prototype.getCards = function () { return this._cards.map(cardOf); };
   VideoPokerGame.prototype.getCardCodes = function () { return this._cards.slice(); };
   VideoPokerGame.prototype.getHeld = function () { return this._held.slice(); };
@@ -498,9 +554,14 @@
   VideoPokerGame.prototype.getResult = function () {
     var l = this._last;
     if (!l) return null;
+    var rows = this._rows ? this._rows.map(function (r) {
+      return { cards: r.cards.map(cardOf), cat: r.cat, name: VARIANTS[l.variant].cats[r.cat][0], pay: r.pay, mult: r.mult, payTotal: r.pay * r.mult, win: toDollars(r.win), next: r.next };
+    }) : null;
     return {
       cat: l.cat, name: VARIANTS[l.variant].cats[l.cat][0], pay: l.pay, coins: l.coins,
       win: toDollars(l.win), variant: l.variant, cards: this.getCards(),
+      payTotal: rows ? rows.reduce(function (n, r) { return n + r.payTotal; }, 0) : l.pay,
+      rows: rows,
     };
   };
   VideoPokerGame.prototype.getStats = function () {
@@ -523,6 +584,9 @@
       coinValue: this.getCoinValue(),
       coins: this.getCoins(),
       bet: this.getBet(),
+      lines: this._lines,
+      ultimate: this._ux,
+      mults: this.getMults(),
       balance: this.getBalance(),
       cards: this.getCards(),
       held: this.getHeld(),
@@ -551,6 +615,10 @@
       stub: this._stub.slice(),
       bet: this._bet,
       betCents: this._betCents,
+      lines: this._lines,
+      ux: this._ux,
+      mults: this._mults.slice(),
+      rows: this._rows ? this._rows.map(function (r) { return { cards: r.cards.slice(), cat: r.cat, pay: r.pay, mult: r.mult, win: r.win, next: r.next }; }) : null,
       last: this._last ? { cat: this._last.cat, pay: this._last.pay, win: this._last.win, coins: this._last.coins, variant: this._last.variant } : null,
       stats: { hands: s.hands, coinsIn: s.coinsIn, coinsOut: s.coinsOut, inCents: s.inCents, outCents: s.outCents, coached: s.coached, mistakes: s.mistakes, cost: Math.round(s.cost * 1e4) / 1e4 },
     };
@@ -565,6 +633,12 @@
     if (!VARIANTS[s.variant]) return false;
     if (COIN_VALUES.indexOf(s.coinValue) < 0) return false;
     if (!isInt(s.coins, 1, MAX_COINS)) return false;
+    var lines = s.lines === undefined ? 1 : s.lines, ux = s.ux === undefined ? false : s.ux;
+    if (LINE_OPTIONS.indexOf(lines) < 0 || typeof ux !== 'boolean') return false;
+    var mults = s.mults === undefined ? null : s.mults;
+    if (mults !== null && (!Array.isArray(mults) || mults.length !== lines || !mults.every(function (m) { return isInt(m, 1, MAX_MULT); }))) return false;
+    if (!ux && mults && mults.some(function (m) { return m !== 1; })) return false;
+    var rows = s.rows === undefined ? null : s.rows;
     if (!isInt(s.balance, 0) || !isInt(s.initial, 0)) return false;
     if (s.phase !== 'idle' && s.phase !== 'hold') return false;
     if (!Array.isArray(s.cards) || !Array.isArray(s.held) || !Array.isArray(s.stub)) return false;
@@ -576,7 +650,7 @@
     }
     if (s.phase === 'hold') {
       if (s.cards.length !== 5 || s.stub.length !== 47) return false;
-      if (!isInt(s.bet, 1, MAX_COINS) || s.betCents !== s.bet * s.coinValue) return false;
+      if (!isInt(s.bet, 1, MAX_COINS) || s.betCents !== s.bet * s.coinValue * lines * (ux ? 2 : 1)) return false;
       if (s.last !== null) return false;
     } else {
       if (s.stub.length !== 0) return false;
@@ -590,6 +664,21 @@
       if (l.pay !== payFor(l.variant, l.cat, l.coins) || !isInt(l.win, 0)) return false;
       if (s.cards.length !== 5) return false;
     }
+    if (rows !== null) {
+      if (l === null || !Array.isArray(rows) || rows.length !== lines) return false;
+      var sum = 0;
+      for (var q = 0; q < rows.length; q++) {
+        var rw = rows[q];
+        if (!rw || !Array.isArray(rw.cards) || rw.cards.length !== 5) return false;
+        var seen2 = {};
+        for (var z = 0; z < 5; z++) { if (!isInt(rw.cards[z], 0, 51) || seen2[rw.cards[z]]) return false; seen2[rw.cards[z]] = 1; }
+        if (!isInt(rw.cat, 0, VARIANTS[l.variant].cats.length - 1) || rw.pay !== payFor(l.variant, rw.cat, l.coins)) return false;
+        if (!isInt(rw.mult, 1, MAX_MULT) || (!ux && rw.mult !== 1) || !isInt(rw.next, 1, MAX_MULT)) return false;
+        if (rw.win !== rw.pay * rw.mult * s.coinValue) return false;
+        sum += rw.win;
+      }
+      if (sum !== l.win || rows[0].cards.join() !== s.cards.join()) return false;
+    } else if (lines > 1 && l !== null) return false;
     var st = s.stats;
     if (!st || typeof st !== 'object') return false;
     var keys = ['hands', 'coinsIn', 'coinsOut', 'inCents', 'outCents', 'coached', 'mistakes'];
@@ -600,6 +689,10 @@
     this._variant = s.variant;
     this._coinValue = s.coinValue;
     this._coins = s.coins;
+    this._lines = lines;
+    this._ux = ux;
+    this._mults = mults ? mults.slice() : this._ones(lines);
+    this._rows = rows ? rows.map(function (r) { return { cards: r.cards.slice(), cat: r.cat, pay: r.pay, mult: r.mult, win: r.win, next: r.next }; }) : null;
     this._balance = s.balance;
     this._initial = s.initial;
     this._phase = s.phase;
@@ -619,6 +712,8 @@
   VideoPokerGame.VARIANT_IDS = VARIANT_IDS;
   VideoPokerGame.COIN_VALUES = COIN_VALUES.map(toDollars);
   VideoPokerGame.MAX_COINS = MAX_COINS;
+  VideoPokerGame.LINE_OPTIONS = LINE_OPTIONS;
+  VideoPokerGame.UX_MULT = UX_MULT;
   VideoPokerGame.RANKS = RANKS;
   VideoPokerGame.SUITS = SUITS;
   VideoPokerGame.RANK_NAMES = RANK_NAMES;

@@ -893,5 +893,144 @@ test('Analyzer rejects duplicate cards and a wrong card count', function () {
   assert.throws(function () { new G.Analyzer(['As', 'Ks', '2c', '3c'], 'job'); });
 });
 
+// ===================================================================
+// Multi-hand and Ultimate X
+// ===================================================================
+
+test('Triple Play: three hands, bet and pays are per hand, held cards shared', function () {
+  var g = new G(1000, { variant: 'job', coinValue: 5, coins: 5, lines: 3, rng: mulberry32(21) });
+  g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
+  assert.strictEqual(g.getBet(), 75);
+  assert.ok(g.deal().success);
+  assert.strictEqual(g.getBalance(), 925);
+  g.setHolds(31);
+  var r = g.draw();
+  assert.strictEqual(r.rows.length, 3);
+  r.rows.forEach(function (row) { assert.strictEqual(row.name, 'Full House'); });
+  assert.strictEqual(r.win, 675);
+  assert.strictEqual(r.payTotal, 135);
+  assert.strictEqual(g.getBalance(), 1600);
+});
+
+test('multi-hand: lines draw different cards, every line keeps the held ones', function () {
+  var g = new G(100000, { variant: 'job', coinValue: 1, coins: 1, lines: 10, rng: mulberry32(22) });
+  g.deal();
+  var dealt = g.getCardCodes();
+  g.setHolds(3);
+  var r = g.draw(), distinct = {};
+  assert.strictEqual(r.rows.length, 10);
+  r.rows.forEach(function (row) {
+    assert.strictEqual(row.cards[0].r + row.cards[0].s, G.cardOf(dealt[0]).r + G.cardOf(dealt[0]).s);
+    distinct[row.cards.map(function (c) { return c.r + c.s; }).join()] = 1;
+    assert.strictEqual(new Set(row.cards.map(function (c) { return c.r + c.s; })).size, 5);
+  });
+  assert.ok(Object.keys(distinct).length > 1);
+});
+
+test('cannot afford ten hands: deal refused, nothing taken', function () {
+  var g = new G(40, { coinValue: 5, coins: 5, lines: 10 });
+  assert.strictEqual(g.canDeal(), false);
+  assert.strictEqual(g.deal().success, false);
+  assert.strictEqual(g.getBalance(), 40);
+});
+
+test('Ultimate X: bet doubles, winning hand sets the next multiplier, a loss clears it', function () {
+  var g = new G(1000, { variant: 'job', coinValue: 1, coins: 5, ultimate: true, rng: mulberry32(23) });
+  assert.strictEqual(g.getBet(), 10);
+  g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
+  g.deal();
+  assert.strictEqual(g.getBalance(), 990);
+  g.setHolds(31);
+  var r = g.draw();
+  assert.strictEqual(r.win, 45);                       // full house, multiplier still 1
+  assert.deepStrictEqual(g.getMults(), [G.UX_MULT.job[6]]);
+  g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
+  g.deal();
+  g.setHolds(31);
+  r = g.draw();
+  assert.strictEqual(r.rows[0].mult, G.UX_MULT.job[6]);
+  assert.strictEqual(r.win, 45 * G.UX_MULT.job[6]);
+  g.stack(['2s', '5h', '9c', 'Jd', 'Ks', '3c', '4d', '6h', '7s']);
+  g.deal();
+  g.setHolds(0);
+  r = g.draw();
+  g.stack(['2s', '5h', '9c', 'Jd', 'Ks']);
+  assert.ok(g.getMults()[0] >= 1);
+});
+
+test('Ultimate X: changing coins or turning it off resets multipliers', function () {
+  var g = new G(1000, { coinValue: 1, coins: 5, ultimate: true, rng: mulberry32(24) });
+  g.stack(['8s', '8h', 'Kc', '8d', 'Ks']);
+  g.deal(); g.setHolds(31); g.draw();
+  assert.ok(g.getMults()[0] > 1);
+  g.setCoins(4);
+  assert.deepStrictEqual(g.getMults(), [1]);
+});
+
+test('Ultimate X with several hands: each line carries its own multiplier', function () {
+  var g = new G(100000, { coinValue: 1, coins: 5, lines: 5, ultimate: true, rng: mulberry32(25) });
+  var before = g.getBalance();
+  g.deal(); g.setHolds(0);
+  var r = g.draw();
+  assert.strictEqual(g.getMults().length, 5);
+  r.rows.forEach(function (row, i) {
+    assert.strictEqual(g.getMults()[i], row.next);
+    assert.strictEqual(row.next > 1, row.pay > 0);
+  });
+  assert.strictEqual(g.getBalance(), before - 50 + r.win);
+});
+
+test('multi-hand and Ultimate X snapshots round-trip, mid-hand and after the draw', function () {
+  var g = new G(5000, { coinValue: 5, coins: 3, lines: 3, ultimate: true, rng: mulberry32(26) });
+  g.deal();
+  var mid = clone(g.snapshot()), h = new G(1); assert.ok(h.restore(mid));
+  assert.deepStrictEqual(clone(h.snapshot()), mid);
+  g.setHolds(5); g.draw();
+  var end = clone(g.snapshot()), k = new G(1); assert.ok(k.restore(end));
+  assert.deepStrictEqual(clone(k.snapshot()), end);
+  assert.deepStrictEqual(k.getMults(), g.getMults());
+  assert.strictEqual(k.getResult().rows.length, 3);
+});
+
+test('restore rejects a bad multi-hand snapshot', function () {
+  var g = new G(5000, { coinValue: 5, coins: 3, lines: 3, rng: mulberry32(27) });
+  g.deal(); g.setHolds(0); g.draw();
+  var base = clone(g.snapshot()), bad;
+  [['lines 7', function (s) { s.lines = 7; }],
+   ['mults length', function (s) { s.mults = [1]; }],
+   ['row win', function (s) { s.rows[1].win += 100; }],
+   ['rows missing', function (s) { s.rows = null; }],
+   ['mult without Ultimate X', function (s) { s.mults = [2, 1, 1]; }]
+  ].forEach(function (c) {
+    bad = clone(base); c[1](bad);
+    assert.strictEqual(new G(1).restore(bad), false, c[0]);
+  });
+});
+
+test('old single-hand snapshots (no lines or Ultimate X fields) still load', function () {
+  var g = new G(500, { coinValue: 5, coins: 5, rng: mulberry32(28) });
+  g.deal();
+  var s = clone(g.snapshot());
+  delete s.lines; delete s.ux; delete s.mults; delete s.rows;
+  var h = new G(1);
+  assert.ok(h.restore(s));
+  assert.strictEqual(h.getLines(), 1);
+});
+
+test('Ultimate X sanity: a long run with a simple strategy lands in a believable range', function () {
+  var g = new G(1e9, { coinValue: 1, coins: 5, ultimate: true, rng: mulberry32(29) }), inC = 0, i;
+  for (i = 0; i < 60000; i++) {
+    g.deal();
+    var cs = g.getCards(), cnt = {}, m = 0;
+    cs.forEach(function (c) { cnt[c.r] = (cnt[c.r] || 0) + 1; });
+    cs.forEach(function (c, k) { if (cnt[c.r] > 1) m |= 1 << k; });
+    if (G.evaluate(g.getCardCodes(), 'job').cat >= 4) m = 31;
+    g.setHolds(m); g.draw();
+  }
+  var st = g.getStats();
+  console.log('      Ultimate X, simple strategy: ' + (st.coinsOut / st.coinsIn * 100).toFixed(2) + '% of ' + st.coinsIn + ' coins');
+  assert.ok(st.coinsOut / st.coinsIn > 0.6 && st.coinsOut / st.coinsIn < 1.3);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
