@@ -234,11 +234,11 @@
 }
 #g-baccarat .baccarat-card + .baccarat-card { margin-left: calc(var(--cw, 44px) * -0.14); }
 #g-baccarat .baccarat-tot {
-  min-width: 30px;
-  padding: 1px 8px;
+  min-width: 34px;
+  padding: 1px 9px;
   border-radius: 999px;
   text-align: center;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 900;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
@@ -331,6 +331,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 3;
+  width: max-content;
   max-width: 96%;
   padding: 5px 14px 6px;
   border-radius: 12px;
@@ -350,6 +351,7 @@
 #g-baccarat .baccarat-result.w-tie { border-color: var(--tie-hi); }
 #g-baccarat .baccarat-result b {
   font-family: var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
   font-size: 19px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -357,7 +359,7 @@
 #g-baccarat .baccarat-result.w-player b { color: var(--pl-hi); }
 #g-baccarat .baccarat-result.w-banker b { color: var(--bk-hi); }
 #g-baccarat .baccarat-result.w-tie b { color: var(--tie-hi); }
-#g-baccarat .baccarat-result .sub { font-size: 12.5px; font-weight: 800; color: var(--cream); }
+#g-baccarat .baccarat-result .sub { font-size: 12.5px; font-weight: 800; color: var(--cream); white-space: normal; text-align: center; line-height: 1.25; }
 #g-baccarat .baccarat-result .pos { color: var(--win); }
 #g-baccarat .baccarat-result .neg { color: #ff9c94; }
 #g-baccarat .baccarat-result .com { color: var(--gold-hi); }
@@ -483,7 +485,7 @@
 #g-baccarat .baccarat-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: 38px 52px;
+  grid-template-rows: 44px 54px;
   gap: 5px;
   min-width: 0;
 }
@@ -548,7 +550,7 @@
     padding: 7px 4px;
   }
   #g-baccarat .tchip.c10000 { grid-column: span 2; width: calc(var(--cs) * 1.55); height: calc(var(--cs) * 0.95); }
-  #g-baccarat .baccarat-controls { grid-template-rows: 34px 46px; }
+  #g-baccarat .baccarat-controls { grid-template-rows: 44px 50px; }
   #g-baccarat .baccarat-main { gap: 4px; }
   #g-baccarat .baccarat-board {
     --rc: 10px;
@@ -568,7 +570,7 @@
   #g-baccarat .baccarat-result { flex-direction: row; gap: 8px; padding: 3px 10px; }
   #g-baccarat .baccarat-result b { font-size: 15px; }
   #g-baccarat .baccarat-result .sub { font-size: 11.5px; }
-  #g-baccarat .baccarat-spots { grid-template-rows: 40px 46px; gap: 5px; padding: 0 16px; }
+  #g-baccarat .baccarat-spots { grid-template-rows: 44px 48px; gap: 5px; padding: 0 16px; }
   #g-baccarat .baccarat-spot { --chip: 24px; padding: 2px 6px; }
   #g-baccarat .baccarat-lab b { font-size: 11px; }
   #g-baccarat .s-player .baccarat-lab b, #g-baccarat .s-banker .baccarat-lab b { font-size: 15px; }
@@ -582,13 +584,34 @@
 @media (orientation: portrait) and (max-height: 720px) {
   #g-baccarat .baccarat-board { --rc: 11px; }
   #g-baccarat .baccarat-spots { grid-template-rows: 50px 62px; }
-  #g-baccarat .baccarat-controls { grid-template-rows: 34px 46px; }
+  #g-baccarat .baccarat-controls { grid-template-rows: 44px 48px; }
   #g-baccarat .baccarat-arc { max-height: 30px; }
   #g-baccarat .baccarat-felt { --bow: 12%; }
 }
 @media (orientation: portrait) and (max-width: 360px) {
   #g-baccarat .baccarat-lab b { font-size: 11px; }
   #g-baccarat .s-player .baccarat-lab b, #g-baccarat .s-banker .baccarat-lab b { font-size: 16px; }
+}
+/* a short portrait felt (fit() sets .baccarat-tight): the payouts are on the
+   spots already, so the arc goes; totals ride beside the hand names */
+@media (orientation: portrait) {
+  #g-baccarat .baccarat-tight { padding-bottom: 20px; gap: 3px; }
+  #g-baccarat .baccarat-tight .baccarat-arc { display: none; }
+  #g-baccarat .baccarat-tight .baccarat-mid { min-height: 34px; }
+  #g-baccarat .baccarat-tight .baccarat-spots { grid-template-rows: 46px 52px; gap: 5px; }
+  #g-baccarat .baccarat-tight .baccarat-hand { justify-content: flex-start; padding-top: 3px; }
+  #g-baccarat .baccarat-tight .baccarat-tot {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    min-width: 28px;
+    padding: 0 7px;
+    font-size: 15px;
+  }
+  #g-baccarat .baccarat-tight .baccarat-cards { flex: 1 1 auto; }
+  #g-baccarat .baccarat-tight .baccarat-result { padding: 3px 10px 4px; border-radius: 10px; }
+  #g-baccarat .baccarat-tight .baccarat-result b { font-size: 15px; }
+  #g-baccarat .baccarat-tight .baccarat-result .sub { font-size: 11px; }
 }
 /* tablet-sized windows and a folding phone, open */
 @media (min-width: 600px) and (min-height: 600px) {
