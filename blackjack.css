@@ -358,7 +358,10 @@
   background: linear-gradient(#b23a2f, #6e1811);
   border-color: #ffb3a8;
 }
-.bj-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; }
+.bj-controls button { transition: opacity 0.15s ease, filter 0.15s ease; }
+/* the buttons lock for a moment after every card; the short delay keeps that
+   from flashing Hit and Stand grey on each tap, a real lock still shows */
+.bj-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; transition-delay: 0.12s; }
 .bj-controls button:disabled:active { transform: none; filter: grayscale(0.7); }
 
 /* ----- training: the read-outs on the felt ----- */
@@ -512,7 +515,10 @@
     padding: 7px 4px;
   }
   .bj .tchip.c10000 { grid-column: span 2; width: calc(var(--cs) * 1.55); height: calc(var(--cs) * 0.95); }
-  .bj-ctl-row { grid-template-rows: 34px 46px; }
+  /* the rail has height to spare beside a short felt: full-size tap targets
+     and chips as wide as four across allows */
+  .bj .tray { --tray-chip: clamp(34px, calc((var(--rail) - 26px) / 4.5), 42px); }
+  .bj-ctl-row { grid-template-rows: 44px 56px; }
   .bj-felt { --bow: 22%; }
   /* short table: the dealer's total goes beside the cards, not under them */
   .bj-dealer { --extra: 0px; flex-direction: row; gap: 8px; }
@@ -529,7 +535,7 @@
   .bj-ctl-row .ctl { font-size: 11px; }
 }
 @media (orientation: portrait) and (max-height: 720px) {
-  .bj-ctl-row { grid-template-rows: 34px 46px; }
+  .bj-ctl-row { grid-template-rows: 38px 48px; }
   .bj-ring { width: 42px; height: 42px; --chip: 26px; }
   .bj-arc { max-height: 56px; }
   .bj-felt { --bow: 22%; }
@@ -557,9 +563,15 @@
 }
 @media (orientation: landscape) and (min-width: 600px) and (min-height: 600px) {
   .bj-ctl-row .ctl { font-size: 11px; }
+  /* a tablet's rail is wide: the chips grow into it instead of floating small */
+  .bj .tray { --tray-chip: clamp(36px, calc((var(--rail) - 40px) / 4.4), 52px); gap: 12px 8px; padding: 10px 8px; }
+  .bj-ctl-row { grid-template-rows: 52px 68px; }
+  .bj-ctl-row .roll { font-size: 26px; }
+  .bj-ctl-row .ctl.stand { font-size: 21px; }
   .bj-ctl-row .ctl.stand { font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bj-card.in, .bj-card.flip, .bj-res, .bj-late, .bj-spot.open .bj-ring, .bj-ring .chip.won, .bj-ring .chip.lost { animation: none !important; }
+  .bj-controls button { transition: none; }
 }
