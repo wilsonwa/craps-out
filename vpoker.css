@@ -311,22 +311,24 @@
 /* ----- buttons: coin values, credits 1-5, Max Bet, Deal ----- */
 .vpoker-controls {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  grid-template-rows: 40px 40px 54px;
-  gap: 5px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: 58px 58px;
+  gap: 6px;
   min-width: 0;
 }
-.vpoker-controls .ctl { font-size: 13px; font-weight: 900; padding: 0 2px; }
-.vpoker-den, .vpoker-cred { grid-column: span 2; }
-.vpoker-max, .vpoker-hands, .vpoker-ux { grid-column: span 2; font-size: 10.5px; letter-spacing: 0; line-height: 1.05; white-space: normal; }
-.vpoker-deal { grid-column: span 4; }
-.vpoker-controls .ctl.on {
-  background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16);
-  color: #2a1800;
-  box-shadow: 0 0 0 2px #6b4a0c;
+.vpoker-mb {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 0 2px; letter-spacing: 0; line-height: 1;
 }
-.vpoker-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; }
-.vpoker-controls .ctl.on:disabled { opacity: 0.8; filter: none; }
+.vb-cap { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; white-space: nowrap; }
+.vb-val { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vpoker-denom { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+.vpoker-denom .vb-val { font-size: 22px; }
+.vpoker-max { background: linear-gradient(#ff9a8e, #d8202b 60%, #a50f18); color: #fff; }
+.vpoker-ux.on { background: linear-gradient(#ff9a8e, #d8202b 60%, #a50f18); color: #fff; box-shadow: 0 0 0 2px #5a0a10; }
+.vpoker-hands.on { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; }
+.vpoker-deal { grid-column: 1 / -1; font-size: 20px; }
+.vpoker-controls button:disabled { opacity: 0.4; filter: grayscale(0.6); cursor: default; }
 .vpoker-controls button:disabled:active { transform: none; }
 
 /* ----- the coach's prompt ----- */
@@ -382,10 +384,10 @@
       "felt ."
       "felt controls";
   }
-  .vpoker-controls { grid-template-rows: 42px 42px 40px 52px; }
-  .vpoker-max { grid-column: span 4; }
-  .vpoker-hands, .vpoker-ux { grid-column: span 3; }
-  .vpoker-deal { grid-column: 1 / -1; }
+  .vpoker-controls { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 50px 50px 50px; }
+  .vpoker-denom { grid-column: span 3; }
+  .vpoker-betone { grid-column: span 3; }
+  .vpoker-max, .vpoker-hands, .vpoker-ux { grid-column: span 2; }
   .vpoker-felt { padding: 6px 8px; gap: 4px; }
 }
 @media (orientation: landscape) {
@@ -400,8 +402,9 @@
   .vpoker-title { font-size: 9.5px; }
   .vpoker-slot { gap: 6px; }
   .vpoker-hold { min-height: 44px; font-size: 12px; }
-  .vpoker-controls { grid-template-rows: 34px 34px 34px 44px; }
-  .vpoker-controls .ctl { font-size: 12px; }
+  .vpoker-controls { grid-template-rows: 40px 40px 40px; gap: 4px; }
+  .vb-val { font-size: 15px; }
+  .vpoker-denom .vb-val { font-size: 17px; }
   .vpoker-banner { padding: 2px 10px; bottom: 8px; }
   .vpoker-banner b { font-size: 14px; }
   .vpoker-banner span { font-size: 13px; }
@@ -413,7 +416,7 @@
 @media (orientation: portrait) and (max-height: 720px) {
   .vpoker-pay { font-size: 11.5px; }
   .vpoker-pay th, .vpoker-pay td { padding: 2px 5px; }
-  .vpoker-controls { grid-template-rows: 38px 38px 50px; }
+  .vpoker-controls { grid-template-rows: 50px 50px; }
 }
 @media (orientation: portrait) and (min-height: 760px) {
   .vpoker-pay { font-size: 14px; }
@@ -426,7 +429,6 @@
   .vpoker-hold { min-height: 64px; font-size: 16px; }
   .vpoker-banner b { font-size: 22px; }
   .vpoker-banner span { font-size: 20px; }
-  .vpoker-controls .ctl { font-size: 13px; }
 }
 @media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) {
   #g-vpoker { max-width: 720px; }
@@ -480,4 +482,4 @@
 .vpoker-pay { grid-row: 1; }
 .vpoker-bar { grid-row: 2; }
 .vpoker-mid { grid-row: 3; }
-.vpoker-felt.ux .vpoker-hold { font-size: 9.5px; letter-spacing: 0; min-height: 50px; }
+.vpoker-felt.ux .vpoker-hold { font-size: 9.5px; letter-spacing: 0.02em; min-height: 50px; padding: 0; }

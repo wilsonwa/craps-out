@@ -177,33 +177,25 @@
 
     var controls = el('section', 'game-controls vpoker-controls');
     controls.setAttribute('aria-label', 'Controls');
-    // like a real machine: coin value row, credits (1-5) row, then Max Bet and Deal
-    dom.coinBtns = [];
-    G.COIN_VALUES.forEach(function (d) {
-      var b = btn('ctl vpoker-den', money(d));
-      b.setAttribute('aria-label', 'Coin ' + money(d));
-      b.addEventListener('click', function () { onCoin(d); });
-      controls.appendChild(b);
-      dom.coinBtns.push({ b: b, d: d });
-    });
-    dom.credBtns = [];
-    for (var cn = 1; cn <= G.MAX_COINS; cn++) {
-      (function (n) {
-        var b = btn('ctl vpoker-cred', String(n));
-        b.setAttribute('aria-label', 'Bet ' + n + (n === 1 ? ' credit' : ' credits'));
-        b.addEventListener('click', function () { onCoins(n); });
-        controls.appendChild(b);
-        dom.credBtns.push({ b: b, n: n });
-      })(cn);
+    // like a real machine: Hands, Bet One, DENOMINATION in the middle, Max Bet, Ultimate X, then Deal/Draw
+    function mbtn(cls, cap, label) {
+      var b = btn('ctl vpoker-mb ' + cls, '');
+      var c = el('span', 'vb-cap', cap), v = el('span', 'vb-val', '');
+      b.appendChild(c); b.appendChild(v);
+      b.setAttribute('aria-label', label);
+      b._v = v;
+      return b;
     }
-    dom.maxBet = btn('ctl vpoker-max', 'Max Bet');
-    dom.hands = btn('ctl vpoker-hands', '1 Hand');
-    dom.hands.setAttribute('aria-label', 'Number of hands');
-    dom.ux = btn('ctl vpoker-ux', 'Ultimate X');
-    dom.ux.setAttribute('aria-label', 'Ultimate X multipliers');
+    dom.hands = mbtn('vpoker-hands', 'Hands', 'Number of hands');
+    dom.betOne = mbtn('vpoker-betone', 'Bet one', 'Bet one coin');
+    dom.denom = mbtn('vpoker-denom', 'Denom', 'Coin value');
+    dom.maxBet = mbtn('vpoker-max', 'Max bet', 'Max bet and deal');
+    dom.ux = mbtn('vpoker-ux', 'Ultimate X', 'Ultimate X multipliers');
     dom.deal = btn('roll vpoker-deal', 'Deal');
-    controls.appendChild(dom.maxBet);
     controls.appendChild(dom.hands);
+    controls.appendChild(dom.betOne);
+    controls.appendChild(dom.denom);
+    controls.appendChild(dom.maxBet);
     controls.appendChild(dom.ux);
     controls.appendChild(dom.deal);
     root.appendChild(controls);
@@ -496,26 +488,17 @@
       var idle = !hold;
       setText(dom.deal, hold ? 'Draw' : 'Deal');
       dom.deal.disabled = ui.busy;
-      dom.maxBet.disabled = ui.busy || !idle;
-      setText(dom.hands, st.lines === 1 ? '1 Hand' : st.lines + ' Hands');
-      dom.hands.disabled = ui.busy || !idle;
-      dom.hands.classList.toggle('on', st.lines > 1);
-      dom.ux.disabled = ui.busy || !idle;
-      dom.ux.setAttribute('aria-pressed', st.ultimate ? 'true' : 'false');
-      dom.ux.classList.toggle('on', st.ultimate);
       felt.classList.toggle('multi', st.lines > 1);
       renderMinis(st);
-      dom.coinBtns.forEach(function (o) {
-        o.b.disabled = ui.busy || !idle;
-        o.b.setAttribute('aria-pressed', o.d === st.coinValue ? 'true' : 'false');
-        o.b.classList.toggle('on', o.d === st.coinValue);
-      });
-      dom.credBtns.forEach(function (o) {
-        var cur = st.coins;
-        o.b.disabled = ui.busy || !idle;
-        o.b.setAttribute('aria-pressed', o.n === cur ? 'true' : 'false');
-        o.b.classList.toggle('on', o.n === cur);
-      });
+      [dom.maxBet, dom.hands, dom.betOne, dom.denom, dom.ux].forEach(function (b) { b.disabled = ui.busy || !idle; });
+      setText(dom.hands._v, String(st.lines));
+      dom.hands.classList.toggle('on', st.lines > 1);
+      setText(dom.betOne._v, String(st.coins));
+      setText(dom.denom._v, money(st.coinValue));
+      setText(dom.maxBet._v, '× ' + G.MAX_COINS);
+      setText(dom.ux._v, st.ultimate ? 'ON' : 'OFF');
+      dom.ux.setAttribute('aria-pressed', st.ultimate ? 'true' : 'false');
+      dom.ux.classList.toggle('on', st.ultimate);
       if (menu.isOpen()) renderMenu();
     }
 
@@ -935,6 +918,8 @@
     dom.deal.addEventListener('click', onDeal);
     dom.maxBet.addEventListener('click', onMaxBet);
     dom.hands.addEventListener('click', onHandsCycle);
+    dom.betOne.addEventListener('click', onBetOne);
+    dom.denom.addEventListener('click', onCoinCycle);
     dom.ux.addEventListener('click', function () { onUx(!game.getUltimate()); });
 
     document.addEventListener('keydown', function (e) {
