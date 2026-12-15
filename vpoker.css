@@ -1,0 +1,376 @@
+/* =====================================================================
+   Video poker (hub game 'vpoker'). Everything is scoped under #g-vpoker
+   or prefixed .vpoker- so nothing leaks into the other tables.
+   The shared shell (meters, buttons, menu sheet, modal, toasts) comes
+   from styles.css; the card size (--cw) is set by vpoker.js to fit.
+   ===================================================================== */
+
+/* ----- the machine's screen ----- */
+.vpoker-felt {
+  grid-area: felt;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  margin: 4px;
+  padding: 8px 8px 8px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #1d3fa8 0%, #10287a 48%, #081650 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.4),
+    inset 0 0 30px rgba(0, 0, 0, 0.55),
+    0 0 0 3px var(--gold-lo),
+    0 0 0 5px var(--rail-1),
+    0 0 0 7px var(--rail-2),
+    0 6px 14px rgba(0, 0, 0, 0.7);
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+/* ----- pay table ----- */
+.vpoker-pay {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: #ffe25a;
+  background: rgba(3, 10, 40, 0.55);
+  border: 1.5px solid #ffd23a;
+  border-radius: 8px;
+  overflow: hidden;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.vpoker-pay th, .vpoker-pay td { padding: 2.5px 5px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.vpoker-pay th { width: 40%; text-align: left; font-weight: 800; }
+.vpoker-pay td { text-align: right; border-left: 1px solid rgba(255, 210, 58, 0.35); }
+.vpoker-pay td.on { background: #b3121c; color: #fff; }
+.vpoker-pay tr.made th, .vpoker-pay tr.made td { color: #fff; }
+.vpoker-pay tr.made td.on { background: #d8202b; }
+.vpoker-pay tr.hit th, .vpoker-pay tr.hit td { background: #ffe25a; color: #3a0b00; }
+.vpoker-pay tr.hit td.on { background: #fff; color: #b3121c; }
+.vpoker-pay tr.hit { animation: vpokerBlink 0.5s steps(2, jump-none) 4; }
+@keyframes vpokerBlink { 50% { filter: brightness(0.55); } }
+
+/* ----- the line over the cards ----- */
+.vpoker-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  min-width: 0;
+}
+.vpoker-title {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 226, 90, 0.75);
+}
+.vpoker-msg {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vpoker-hud {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(3, 8, 30, 0.7);
+  border: 1px solid rgba(217, 180, 91, 0.5);
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+  white-space: nowrap;
+}
+.vpoker-hud[hidden] { display: none; }
+.vpoker-hud.good { border-color: var(--win); color: var(--win); }
+.vpoker-hud.bad { border-color: #ff8f86; color: #ff9c94; }
+
+/* ----- the five cards ----- */
+.vpoker-hand {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--cgap, 6px);
+}
+.vpoker-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: var(--cw, 64px);
+}
+.vpoker-card {
+  position: relative;
+  display: block;
+  width: var(--cw, 64px);
+  height: calc(var(--cw, 64px) * 1.4);
+  padding: 0;
+  border-radius: calc(var(--cw, 64px) * 0.09);
+  background: linear-gradient(160deg, #ffffff, #f3eee0);
+  color: #17120d;
+  border: 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  font-style: normal;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease-out;
+}
+.vpoker-card:disabled { cursor: default; }
+.vpoker-card.red { color: #c9151c; }
+.vpoker-card b {
+  position: absolute;
+  top: 5%;
+  left: 8%;
+  font-size: calc(var(--cw, 64px) * 0.36);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.vpoker-card.ten b { font-size: calc(var(--cw, 64px) * 0.31); letter-spacing: -0.1em; left: 5%; top: 6%; }
+.vpoker-card i {
+  position: absolute;
+  top: 32%;
+  left: 8%;
+  font-size: calc(var(--cw, 64px) * 0.3);
+  line-height: 1;
+  font-style: normal;
+}
+.vpoker-card em {
+  position: absolute;
+  right: 7%;
+  bottom: 5%;
+  font-size: calc(var(--cw, 64px) * 0.66);
+  line-height: 1;
+  font-style: normal;
+}
+/* deuces wild: the 2s say so */
+.vpoker-card u {
+  position: absolute;
+  left: 6%;
+  bottom: 6%;
+  padding: 0 calc(var(--cw, 64px) * 0.04);
+  border-radius: 3px;
+  font-size: calc(var(--cw, 64px) * 0.15);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: #fff;
+  background: #2450b8;
+}
+.vpoker-card.wild { box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #2f63e0; }
+.vpoker-card.back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 11%, transparent 12%),
+    repeating-linear-gradient(45deg, #8f1212 0 5px, #b01a1a 5px 10px);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 0 0 3px #fbf6e8, inset 0 0 0 4px rgba(0, 0, 0, 0.35);
+}
+.vpoker-card.in { animation: vpokerDeal 0.28s cubic-bezier(0.2, 0.7, 0.3, 1) both; animation-delay: var(--d, 0s); }
+@keyframes vpokerDeal {
+  from { transform: rotateY(90deg) scale(0.9); opacity: 0.2; }
+  to { transform: none; opacity: 1; }
+}
+
+/* HELD: the classic label over the card, and the card raised a little */
+.vpoker-held {
+  position: absolute;
+  top: calc(var(--cw, 64px) * -0.02);
+  left: 50%;
+  transform: translate(-50%, -55%);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: clamp(10px, calc(var(--cw, 64px) * 0.17), 16px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #3a0b00;
+  background: #ffe25a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.vpoker-slot.held .vpoker-held { opacity: 1; }
+.vpoker-slot.held .vpoker-card { box-shadow: 0 0 0 3px #ffe25a, 0 3px 8px rgba(0, 0, 0, 0.75); }
+/* the coach's best hold, while its prompt is up */
+.vpoker-slot.best .vpoker-card { box-shadow: 0 0 0 3px var(--win), 0 0 14px rgba(69, 224, 124, 0.8); }
+
+.vpoker-hold {
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: linear-gradient(#3a3631, #1d1a17);
+  border: 1px solid rgba(217, 180, 91, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.vpoker-hold[aria-pressed="true"] { color: #3a0b00; background: linear-gradient(#fff3a6, #ffd23a 55%, #d19a10); border-color: #fff3c0; }
+.vpoker-hold:disabled { opacity: 0.4; }
+.vpoker-hold:not(:disabled):active { transform: translateY(1px); }
+
+/* the result, over the cards */
+.vpoker-banner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% - var(--cw, 64px) * 0.7 - 20px);   /* over the Hold buttons, which rest after the draw */
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 14px;
+  border-radius: 10px;
+  background: rgba(3, 8, 30, 0.88);
+  border: 2px solid #ffe25a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: vpokerPop 0.25s ease-out both;
+}
+.vpoker-banner[hidden] { display: none; }
+.vpoker-banner b { font-size: 17px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: #ffe25a; }
+.vpoker-banner span { font-size: 16px; font-weight: 900; color: var(--win); font-variant-numeric: tabular-nums; }
+.vpoker-banner.lose { border-color: rgba(247, 239, 216, 0.45); }
+.vpoker-banner.lose b { color: var(--cream-dim); font-size: 14px; }
+@keyframes vpokerPop { from { transform: translateX(-50%) scale(0.7); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+
+/* ----- buttons ----- */
+.vpoker-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 42px 54px;
+  gap: 5px;
+  min-width: 0;
+}
+.vpoker-controls .ctl { font-size: 12px; }
+.vpoker-deal { grid-column: 1 / -1; }
+.vpoker-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; }
+.vpoker-controls button:disabled:active { transform: none; }
+
+/* ----- the coach's prompt ----- */
+.vpoker-coach { place-items: start center; }   /* keep the cards in sight: the best hold is outlined on them */
+.vpoker-coach .card { width: min(400px, 100%); }
+@media (orientation: landscape) { .vpoker-coach { place-items: start start; } .vpoker-coach .card { padding: 10px 14px; } }
+.vpoker-coach .card-sub { text-align: left; }
+.vpoker-top { margin: 0 0 12px; padding: 0 0 0 22px; text-align: left; font-size: 13px; }
+.vpoker-top li { padding: 2px 0; }
+.vpoker-top li span { display: inline-block; width: calc(100% - 64px); vertical-align: top; }
+.vpoker-top li b { display: inline-block; width: 60px; text-align: right; font-variant-numeric: tabular-nums; color: var(--gold-hi); }
+.vpoker-top li:first-child { color: var(--win); }
+.vpoker-top li.mine { color: #ffb0a8; }
+.vpoker-top li.mine span::after { content: " (yours)"; font-size: 11px; }
+
+/* ----- menu pieces ----- */
+.vpoker-seg { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.vpoker-seg button {
+  flex: 1;
+  min-width: 56px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--cream);
+  background: linear-gradient(#4a4540, #24201c);
+  border: 1px solid rgba(217, 180, 91, 0.6);
+}
+.vpoker-seg button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+.vpoker-seg button:disabled { opacity: 0.45; }
+.vpoker-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+.vpoker-opt .vpoker-seg { flex: 1; max-width: 270px; margin: 0; }
+.vpoker-stats { margin: 8px 0; }
+.vpoker-stats th { width: 42%; }
+.vpoker-reset { width: 100%; min-height: 40px; }
+.vpoker-pays-h { margin: 10px 0 4px; font-size: 13px; font-weight: 800; color: var(--gold-hi); }
+.vpoker-mtable th, .vpoker-mtable td { padding: 3px 4px; }
+.vpoker-mtable th { width: auto; }
+.vpoker-mtable .n { text-align: right; width: 13%; font-variant-numeric: tabular-nums; }
+
+/* ===================================================================
+   Landscape: the machine on the left, meters and buttons on a rail
+   =================================================================== */
+@media (orientation: landscape) {
+  #g-vpoker {
+    max-width: 1180px;
+    max-height: 760px;
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "felt meters"
+      "felt ."
+      "felt controls";
+  }
+  .vpoker-controls { grid-template-rows: 44px 44px 58px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vpoker-coinbtn { grid-column: 1 / -1; }
+  .vpoker-felt { padding: 6px 8px; gap: 4px; }
+}
+@media (orientation: landscape) and (max-height: 479px) {
+  .vpoker-pay { font-size: 10.5px; line-height: 1.05; }
+  .vpoker-pay th, .vpoker-pay td { padding: 1.5px 5px; }
+  .vpoker-bar { min-height: 16px; }
+  .vpoker-msg { font-size: 12.5px; }
+  .vpoker-title { font-size: 9.5px; }
+  .vpoker-slot { gap: 6px; }
+  .vpoker-hold { min-height: 34px; font-size: 11px; }
+  .vpoker-controls { grid-template-rows: 40px 40px 50px; }
+  .vpoker-controls .ctl { font-size: 11px; }
+  .vpoker-banner { padding: 2px 10px; bottom: calc(50% - var(--cw, 64px) * 0.7 - 19px); }
+  .vpoker-banner b { font-size: 14px; }
+  .vpoker-banner span { font-size: 13px; }
+}
+
+/* ===================================================================
+   Size tuning
+   =================================================================== */
+@media (orientation: portrait) and (max-height: 720px) {
+  .vpoker-pay { font-size: 11.5px; }
+  .vpoker-pay th, .vpoker-pay td { padding: 2px 5px; }
+  .vpoker-controls { grid-template-rows: 40px 50px; }
+}
+@media (orientation: portrait) and (min-height: 760px) {
+  .vpoker-pay { font-size: 14px; }
+  .vpoker-pay th, .vpoker-pay td { padding: 3.5px 6px; }
+}
+@media (min-width: 600px) and (min-height: 600px) {
+  .vpoker-pay { font-size: 16px; }
+  .vpoker-msg { font-size: 17px; }
+  .vpoker-title { font-size: 12px; }
+  .vpoker-hold { min-height: 46px; font-size: 14px; }
+  .vpoker-banner b { font-size: 22px; }
+  .vpoker-banner span { font-size: 20px; }
+  .vpoker-controls .ctl { font-size: 13px; }
+}
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) {
+  #g-vpoker { max-width: 720px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vpoker-card.in, .vpoker-banner, .vpoker-pay tr.hit { animation: none !important; }
+  .vpoker-card { transition: none; }
+}
