@@ -11,7 +11,8 @@
   var SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
   var RANK_NAME = { A: 'Ace', K: 'King', Q: 'Queen', J: 'Jack', T: 'Ten' };
   var SPOT_NAME = { ante: 'Ante', blind: 'Blind', play: 'Play', trips: 'Trips' };
-  var SPOT_SUB = { ante: '1 to 1', blind: 'Straight+', play: '4x 3x · 2x · 1x', trips: 'Pays on your hand' };
+  var PAY_SHORT = { 3: 'Trips', 4: 'Straight', 5: 'Flush', 6: 'Full house', 7: 'Quads', 8: 'Str. flush', 9: 'Royal' };
+  var PAY_LABEL = { 3: 'Trips', 4: 'Straight', 5: 'Flush', 6: 'Full house', 7: 'Four of a kind', 8: 'Straight flush', 9: 'Royal flush' };
   var LOG_MAX = 20;
 
   function el(tag, cls, text) {
@@ -112,27 +113,61 @@
     table.appendChild(dom.msg);
     dom.player = handRow('player', 'You');
 
-    // bet spots, laid out like the printed felt
+    // bet spots, laid out like the printed felt: a red Trips diamond with its pays beside
+    // it, the yellow Ante ring = the blue Blind ring with the Blind pays, the green Play ring
+    // under the Ante with the raise sizes. Every number is read from the engine's tables.
     var spots = el('section', 'uth-spots');
     spots.setAttribute('aria-label', 'Bets');
+    dom.spotBox = spots;
     dom.spots = {};
-    ['ante', 'blind', 'trips', 'play'].forEach(function (k) {
+    dom.rows = { trips: {}, blind: {}, play: {} };
+    function payList(key, title, brief, rows, foot) {
+      var box = el('div', 'uth-list l-' + key);
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', title);
+      var h = el('b', 'uth-lh');
+      h.appendChild(el('span', 'lg', title));
+      h.appendChild(el('span', 'sm', brief));
+      h.setAttribute('aria-hidden', 'true');
+      box.appendChild(h);
+      var grid = el('span', 'uth-rows');
+      rows.forEach(function (r) {
+        var i = el('span', 'uth-row');
+        // each cell carries a long and a short wording; the layout shows the one that fits
+        var name = el('em', ''), val = el('u', '');
+        name.appendChild(el('span', 'lg', r[1]));
+        name.appendChild(el('span', 'sm', r[2]));
+        val.appendChild(el('span', 'lg', r[3]));
+        val.appendChild(el('span', 'sm', r[4]));
+        i.appendChild(name);
+        i.appendChild(el('i', ''));
+        i.appendChild(val);
+        grid.appendChild(i);
+        dom.rows[key][r[0]] = i;
+      });
+      if (foot) grid.appendChild(el('span', 'uth-foot', foot));
+      box.appendChild(grid);
+      return box;
+    }
+    var lists = {
+      trips: payList('trips', 'Trips payouts', 'Trips pays', [9, 8, 7, 6, 5, 4, 3].map(function (k) {
+        return [k, PAY_LABEL[k], PAY_SHORT[k], Rules.TRIPS_PAY[k] + ' to 1', String(Rules.TRIPS_PAY[k])];
+      })),
+      blind: payList('blind', 'Blind payouts', 'Blind pays', [9, 8, 7, 6, 5, 4].map(function (k) {
+        var p = Rules.BLIND_PAY[k];
+        return [k, PAY_LABEL[k], PAY_SHORT[k], p[0] + ' to ' + p[1], p[1] === 1 ? String(p[0]) : p[0] + ':' + p[1]];
+      }).concat([['push', 'Other hands', 'Others', 'Push', 'Push']]), '*Must beat dealer'),
+      play: payList('play', 'Play bet', 'Play bet', [['preflop', 'Before the flop', 'Pre-flop', '3x or 4x', '3x or 4x'],
+        ['flop', 'After the flop', 'Flop', '2x', '2x'], ['river', 'On the river', 'River', '1x', '1x']]),
+    };
+    ['trips', 'ante', 'blind', 'play'].forEach(function (k) {
       var b = el('button', 'uth-spot s-' + k);
       b.type = 'button';
+      b.appendChild(el('span', 'uth-shape'));
       var lab = el('span', 'uth-lab');
       lab.appendChild(el('b', '', SPOT_NAME[k]));
-      if (k === 'trips') {
-        // the pay table sits right on the spot, like the printed felt
-        var tp = el('span', 'uth-tp');
-        [[9, 'Royal'], [8, 'Str. flush'], [7, 'Quads'], [6, 'Full hs'], [5, 'Flush'], [4, 'Straight'], [3, 'Trips']].forEach(function (r) {
-          var i = el('i', '');
-          i.appendChild(el('em', '', r[1]));
-          i.appendChild(el('u', '', String(Rules.TRIPS_PAY[r[0]])));
-          tp.appendChild(i);
-        });
-        lab.appendChild(tp);
-      } else lab.appendChild(el('small', '', SPOT_SUB[k]));
       b.appendChild(lab);
+      if (k === 'play') b.appendChild(el('small', 'uth-mult', ''));
       var stack = el('span', 'uth-stack');
       b.appendChild(stack);
       var amt = el('span', 'uth-amt');
@@ -148,7 +183,9 @@
         eq.setAttribute('aria-hidden', 'true');
         spots.appendChild(eq);
       }
+      if (lists[k]) spots.appendChild(lists[k]);
     });
+    spots.appendChild(el('p', 'uth-note', 'Ante pushes if the dealer has less than a pair'));
     felt.appendChild(spots);
 
     var tray = ctx.tray(root);
@@ -468,12 +505,22 @@
         }
         if (k === 'play') {
           var mult = h && h.mult ? h.mult : 0;
-          setText(S.btn.querySelector('small'), mult && showing ? mult + 'x the Ante' : SPOT_SUB.play);
-          S.btn.classList.toggle('filled', amt > 0);
+          setText(S.btn.querySelector('.uth-mult'), mult && showing && amt > 0 ? mult + 'x' : '');
         }
-        S.btn.classList.toggle('locked', k === 'play' || (h && st.phase !== 'done'));
+        S.btn.classList.toggle('filled', amt > 0);
+        S.btn.classList.toggle('locked', !!(k === 'play' || (h && st.phase !== 'done')));
         S.btn.setAttribute('aria-label', SPOT_NAME[k] + (amt ? ', ' + money(amt) + ' bet' : ', no bet') +
           (line ? ', ' + (line.result === 'win' ? 'won ' + money(line.net, line.net % 1 !== 0) : line.result === 'push' ? 'push' : 'lost') : ''));
+      });
+      // the printed lists light the line in play: the raise open now, and the pay that hit
+      var live = o && showing ? o : null, cat = live ? live.player.cat : 0;
+      var hit = {
+        trips: live && live.lines.trips && live.lines.trips.result === 'win' ? cat : null,
+        blind: live && live.lines.blind && live.winner === 'player' ? (Rules.BLIND_PAY[cat] ? cat : 'push') : null,
+        play: !ui.busy && h && (st.phase === 'preflop' || st.phase === 'flop' || st.phase === 'river') ? st.phase : null,
+      };
+      Object.keys(dom.rows).forEach(function (key) {
+        Object.keys(dom.rows[key]).forEach(function (id) { dom.rows[key][id].classList.toggle('hit', String(hit[key]) === id); });
       });
     }
 

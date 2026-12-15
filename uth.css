@@ -6,9 +6,14 @@
    ===================================================================== */
 
 #g-uth {
-  --uth-trips: #8a5cd6;
-  --uth-trips-hi: #d3b8ff;
-  --uth-play: #e0a826;
+  /* the rings and headings of the printed layout */
+  --uth-trips: #ee3026;
+  --uth-ante: #f6c116;
+  --uth-blind: #2aaef0;
+  --uth-play: #25bd5f;
+  --uth-h-trips: #ffe93a;
+  --uth-h-blind: #ffb52e;
+  --uth-h-play: #4fc0f7;
 }
 
 /* ===== felt: a half-round table, the dealer's straight edge on top ===== */
@@ -18,7 +23,7 @@
   min-height: 0;
   min-width: 0;
   margin: 4px;
-  padding: 8px 8px 30px;
+  padding: 8px 8px 24px;
   --bow: 8%;
   border-radius: 18px 18px 50% 50% / 18px 18px var(--bow) var(--bow);
   background: radial-gradient(130% 85% at 50% 35%, var(--felt-1) 0%, var(--felt-2) 52%, var(--felt-3) 100%);
@@ -222,76 +227,164 @@
 #g-uth .uth-msg.pop { animation: uthPop 0.22s ease-out both; }
 @keyframes uthPop { from { transform: scale(1.2); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* ----- bet spots, as the felt prints them ----- */
+/* ----- bet spots, as the felt prints them -----
+   A red Trips diamond with its pays beside it; the yellow Ante ring = the
+   blue Blind ring, the Blind pays to their right; the green Play ring under
+   the Ante with the raise sizes. --sp is a ring, --dm the diamond's box,
+   --lf / --ll the type and line of the printed lists. */
 #g-uth .uth-spots {
+  --sp: 52px;
+  --dm: 70px;
+  --lf: 9.5px;
+  --ll: 11px;
+  --chip: calc(var(--sp) * 0.52);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: 54px 50px;
-  grid-template-areas: "ante eq blind trips" "play play play trips";
-  gap: 6px;
-  padding: 0 6px;
-}
-#g-uth .s-ante { grid-area: ante; }
-#g-uth .s-blind { grid-area: blind; }
-#g-uth .s-trips { grid-area: trips; }
-#g-uth .s-play { grid-area: play; }
-#g-uth .uth-eq { grid-area: eq; align-self: center; text-align: center; font-size: 20px; font-weight: 900; color: var(--gold-hi); }
-#g-uth .uth-spot {
-  --chip: 30px;
-  position: relative;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: var(--sp) 12px calc(var(--sp) + 22px) minmax(0, 1fr);
+  grid-template-rows: var(--dm) var(--sp) var(--sp);
+  grid-template-areas:
+    "trips trips ltrips ltrips"
+    "ante  eq    blind  lblind"
+    "play  lplay lplay  lblind";
   align-items: center;
-  padding: 3px 6px;
-  border-radius: 14px;
-  border: 2px solid rgba(246, 226, 160, 0.7);
-  background: rgba(0, 0, 0, 0.12);
+  gap: 4px 6px;
+  padding: 0 8px;
+}
+#g-uth .s-ante { grid-area: ante; --ring: var(--uth-ante); }
+#g-uth .s-blind { grid-area: blind; --ring: var(--uth-blind); justify-self: start; }
+#g-uth .uth-spot.s-trips { grid-area: trips; --ring: var(--uth-trips); --s: var(--dm); justify-self: start; margin-left: calc((var(--sp) - var(--dm)) / 2); }
+#g-uth .s-play { grid-area: play; --ring: var(--uth-play); }
+#g-uth .l-trips { grid-area: ltrips; --head: var(--uth-h-trips); }
+#g-uth .l-blind { grid-area: lblind; --head: var(--uth-h-blind); }
+#g-uth .l-play { grid-area: lplay; --head: var(--uth-h-play); }
+#g-uth .uth-eq {
+  grid-area: eq;
+  justify-self: center;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--gold-hi);
+}
+/* the Ante's rule is printed along the bottom edge of the felt, in the room the bow leaves */
+#g-uth .uth-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  margin: 0;
+  font-size: var(--lf);
+  line-height: var(--ll);
+  font-style: italic;
+  font-weight: 700;
+  text-align: center;
+  color: var(--cream-dim);
+  white-space: nowrap;
+}
+
+/* a spot: the button is the square box, the ring or diamond is drawn inside it */
+#g-uth .uth-spot {
+  --s: var(--sp);
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  display: grid;
+  place-items: center;
+  justify-self: center;
   color: var(--cream);
-  text-align: left;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
 }
-#g-uth .uth-spot:active { background: rgba(255, 255, 255, 0.08); }
 #g-uth .uth-spot.locked { cursor: default; }
-#g-uth .s-trips { border-color: var(--uth-trips-hi); background: rgba(138, 92, 214, 0.2); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); justify-items: center; text-align: center; }
-#g-uth .s-trips .uth-lab { align-items: center; }
-#g-uth .s-play { border-style: dashed; border-color: rgba(246, 226, 160, 0.55); }
-#g-uth .s-play.filled { border-style: solid; border-color: var(--uth-play); background: rgba(224, 168, 38, 0.16); }
-#g-uth .uth-lab { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+#g-uth .uth-shape {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--ring);
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.2));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+/* a square on its point: its diagonal is the box */
+#g-uth .s-trips .uth-shape { inset: 14.65%; border-radius: 3px; transform: rotate(45deg); background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.2)); }
+#g-uth .uth-spot:not(.locked):active .uth-shape { background: rgba(255, 255, 255, 0.16); }
+#g-uth .s-play:not(.filled) .uth-shape { border-style: dashed; }
+#g-uth .uth-spot.locked:not(.filled) .uth-shape { opacity: 0.6; }
+#g-uth .uth-spot.filled .uth-shape { background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.3)); }
+#g-uth .uth-spot.win .uth-shape { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 0 3px var(--gold-hi), 0 0 12px rgba(255, 215, 100, 0.6); }
+#g-uth .uth-lab {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
 #g-uth .uth-lab b {
   font-family: var(--serif);
-  font-size: 15px;
-  letter-spacing: 0.08em;
+  font-size: calc(var(--s) * 0.235);
+  line-height: 1;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
 }
-#g-uth .uth-lab small { font-size: 9.5px; font-weight: 800; color: var(--cream-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#g-uth .uth-stack { position: relative; display: grid; place-items: center; min-width: var(--chip); }
+#g-uth .s-trips .uth-lab b { font-size: calc(var(--s) * 0.18); }
+/* with a chip down the name rides above it, inside the shape */
+#g-uth .uth-spot.filled .uth-lab { justify-content: flex-start; padding-top: calc(var(--s) * 0.1); }
+#g-uth .uth-spot.filled .uth-lab b { font-family: inherit; font-size: max(7.5px, calc(var(--sp) * 0.155)); font-weight: 900; letter-spacing: 0.08em; }
+#g-uth .s-trips.filled .uth-lab { padding-top: calc(var(--s) * 0.17); }
+#g-uth .uth-stack { position: relative; display: grid; place-items: center; }
 #g-uth .uth-stack .chip { --cs: var(--chip); }
+#g-uth .uth-spot.filled .uth-stack { transform: translateY(calc(var(--sp) * 0.085)); }
 #g-uth .uth-amt {
   position: absolute;
-  right: 6px;
-  bottom: 1px;
-  font-size: 10.5px;
+  left: 50%;
+  bottom: -4px;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 13px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: #ffd76a;
+  background: rgba(8, 5, 3, 0.88);
+  border: 1px solid var(--ring);
   white-space: nowrap;
   pointer-events: none;
 }
+#g-uth .s-trips .uth-amt { bottom: 0; }
 #g-uth .uth-amt:empty { display: none; }
+/* once the hand is settled the stamp takes the amount's place under the chip */
+#g-uth .uth-spot.win .uth-amt, #g-uth .uth-spot.lose .uth-amt, #g-uth .uth-spot.push .uth-amt { display: none; }
+#g-uth .uth-mult {
+  position: absolute;
+  right: -7px;
+  top: -3px;
+  z-index: 2;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 900;
+  color: #04240f;
+  background: var(--uth-play);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+#g-uth .uth-mult:empty { display: none; }
 #g-uth .uth-spot.lose .uth-stack .chip { opacity: 0.35; }
-#g-uth .uth-spot.win { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 14px rgba(255, 215, 100, 0.55); }
 #g-uth .uth-stamp {
   position: absolute;
-  right: 4px;
-  top: -9px;
-  z-index: 2;
-  padding: 1px 6px;
+  left: 50%;
+  bottom: -5px;
+  z-index: 3;
+  padding: 1px 5px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.2;
   font-weight: 900;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -300,14 +393,57 @@
   background: #3a3631;
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
-  transform: rotate(-4deg);
+  transform: translateX(-50%) rotate(-4deg);
   pointer-events: none;
 }
+#g-uth .s-trips .uth-stamp { bottom: 0; }
 #g-uth .uth-stamp[hidden] { display: none; }
 #g-uth .uth-stamp.win { background: #12883f; }
 #g-uth .uth-stamp.lose { background: #a3261d; }
 #g-uth .uth-stamp.pop { animation: uthStamp 0.22s ease-out both; }
-@keyframes uthStamp { from { transform: rotate(-4deg) scale(1.5); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+@keyframes uthStamp { from { transform: translateX(-50%) rotate(-4deg) scale(1.5); opacity: 0; } to { transform: translateX(-50%) rotate(-4deg) scale(1); opacity: 1; } }
+
+/* the printed lists: a coloured heading, then name ····· pay */
+#g-uth .uth-list { min-width: 0; display: flex; flex-direction: column; }
+#g-uth .uth-lh {
+  font-size: var(--lf);
+  line-height: var(--ll);
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--head);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#g-uth .uth-rows { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 10px; }
+#g-uth .l-trips .uth-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); grid-auto-flow: column; }
+#g-uth .uth-row {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  margin: 0 -3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-size: var(--lf);
+  line-height: var(--ll);
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+}
+#g-uth .uth-row em { flex: 0 1 auto; min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+#g-uth .uth-row i { flex: 1 1 4px; min-width: 4px; align-self: flex-end; margin-bottom: 0.32em; border-bottom: 1px dotted rgba(255, 255, 255, 0.45); }
+#g-uth .uth-row u { flex: none; text-decoration: none; font-variant-numeric: tabular-nums; }
+#g-uth .uth-row.hit { color: #1b1200; background: linear-gradient(#fff0b0, #f2c34a); }
+#g-uth .uth-row.hit i { border-bottom-color: rgba(27, 18, 0, 0.5); }
+#g-uth .l-play .uth-row.hit { color: #fff; background: rgba(42, 174, 240, 0.38); box-shadow: inset 0 0 0 1px rgba(79, 192, 247, 0.9); }
+#g-uth .l-play .uth-row.hit i { border-bottom-color: rgba(255, 255, 255, 0.45); }
+#g-uth .uth-foot { font-size: var(--lf); line-height: var(--ll); font-style: italic; font-weight: 700; color: var(--cream-dim); white-space: nowrap; }
+/* each cell has a long and a short wording */
+#g-uth .uth-list .sm { display: none; }
+#g-uth .l-play .lg { display: none; }
+#g-uth .l-play .sm { display: inline; }
 
 /* ----- controls: a small row and a big row ----- */
 #g-uth .uth-controls {
@@ -387,16 +523,31 @@
     padding: 8px 10px 18px;
     --bow: 7%;
   }
+  /* the layout runs down a column: diamond and its pays, Ante = Blind, Play, the Blind pays */
   #g-uth .uth-spots {
-    grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "trips trips trips" "ante eq blind" "play play play";
+    --sp: 60px;
+    --dm: 78px;
+    --lf: 10.5px;
+    --ll: 12.5px;
+    grid-template-columns: var(--dm) 12px var(--sp) minmax(0, 1fr);
+    grid-template-rows: auto var(--sp) var(--sp) auto auto;
+    grid-template-areas:
+      "trips  ltrips ltrips ltrips"
+      "ante   eq     blind  ."
+      "play   lplay  lplay  lplay"
+      "lblind lblind lblind lblind"
+      "note   note   note   note";
+    gap: 8px 6px;
     align-self: center;
-    height: min(100%, 230px);
     padding: 0;
   }
-  #g-uth .s-ante, #g-uth .s-blind { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); justify-items: center; text-align: center; }
-  #g-uth .s-ante .uth-lab, #g-uth .s-blind .uth-lab { align-items: center; }
+  #g-uth .uth-spot.s-trips { margin-left: 0; }
+  #g-uth .l-trips .uth-rows { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  #g-uth .l-trips .lg { display: none; }
+  #g-uth .l-trips .sm { display: inline; }
+  #g-uth .l-trips u .lg { display: inline; }
+  #g-uth .l-trips u .sm { display: none; }
+  #g-uth .uth-note { position: static; grid-area: note; white-space: normal; }
   #g-uth .uth-controls .ctl { font-size: 10px; letter-spacing: 0.02em; padding: 0; }
   #g-uth .uth-controls .uth-act.ctl, #g-uth .uth-controls .btn-danger { font-size: 15px; }
   #g-uth .uth-controls .roll { font-size: 18px; }
@@ -425,45 +576,77 @@
   #g-uth .uth-msg.result > b { font-size: 14px; }
   #g-uth .uth-msg .lines { font-size: 11px; }
   #g-uth .uth-msg .coach { font-size: 10.5px; flex-basis: 100%; }
-  #g-uth .uth-spot { --chip: 24px; padding: 2px 5px; border-radius: 12px; }
-  #g-uth .uth-lab b { font-size: 12px; }
-  #g-uth .uth-lab small { font-size: 8.5px; }
+  #g-uth .uth-spots { --sp: 44px; --dm: 56px; --lf: 9px; --ll: 10.5px; gap: 6px 5px; grid-template-columns: var(--dm) 10px var(--sp) minmax(0, 1fr); }
+  #g-uth .uth-note { display: none; }
+  #g-uth .uth-eq { font-size: 16px; }
+  #g-uth .uth-amt { font-size: 9px; line-height: 12px; padding: 0 4px; }
+  #g-uth .uth-stamp { font-size: 9.5px; padding: 0 4px; }
+  /* the Blind pays in two short columns, the heading in the first cell */
+  #g-uth .l-blind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 10px; }
+  #g-uth .l-blind .uth-rows { display: contents; }
+  #g-uth .l-blind .uth-foot { display: none; }
+  #g-uth .l-blind .lg { display: none; }
+  #g-uth .l-blind .sm { display: inline; }
 }
 
 /* ===================================================================
    Size tuning
    =================================================================== */
 @media (orientation: portrait) and (max-height: 720px) {
-  /* one row of spots, and the names ride beside the cards: the cards keep their size */
+  /* short phone: the four shapes in one row, the pays in small type under them */
   #g-uth .uth-spots {
-    grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 56px;
-    grid-template-areas: "ante eq blind play trips";
-    gap: 4px;
-    padding: 0 2px;
+    --sp: 46px;
+    --dm: 52px;
+    --lf: 8.5px;
+    --ll: 9.5px;
+    grid-template-columns: var(--dm) var(--sp) 10px var(--sp) var(--sp) minmax(0, 1fr);
+    grid-template-rows: var(--dm) auto;
+    grid-template-areas:
+      "trips  ante   eq     blind  play   lplay"
+      "ltrips ltrips ltrips ltrips lblind lblind";
+    gap: 3px 4px;
+    padding: 0 5px;
   }
-  #g-uth .uth-spot { --chip: 24px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); justify-items: center; text-align: center; padding: 2px 3px; border-radius: 12px; }
-  #g-uth .uth-spot .uth-lab { align-items: center; }
-  #g-uth .uth-lab small { display: none; }
-  #g-uth .s-trips .uth-lab small { display: none; }
-  #g-uth .uth-amt { right: 0; left: 0; text-align: center; font-size: 9.5px; }
-  #g-uth .uth-stamp { right: -3px; top: -8px; font-size: 9.5px; padding: 0 4px; }
+  #g-uth .uth-spot.s-trips { margin-left: 0; }
+  #g-uth .s-blind { justify-self: center; }
+  #g-uth .uth-note { display: none; }
+  #g-uth .uth-eq { font-size: 16px; }
+  #g-uth .uth-list.l-trips, #g-uth .uth-list.l-blind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 8px; }
+  #g-uth .l-trips .uth-rows, #g-uth .l-blind .uth-rows { display: contents; }
+  #g-uth .l-blind .uth-foot { display: none; }
+  #g-uth .l-blind { padding-left: 4px; }
+  #g-uth .l-play { padding-left: 4px; }
+  #g-uth .uth-list .lg { display: none; }
+  #g-uth .uth-list .sm { display: inline; }
+  #g-uth .l-trips em .lg { display: inline; }
+  #g-uth .l-trips em .sm { display: none; }
+  #g-uth .uth-amt { font-size: 9px; line-height: 12px; padding: 0 4px; bottom: -3px; }
+  #g-uth .uth-stamp { font-size: 9.5px; padding: 0 4px; bottom: -4px; }
   #g-uth .uth-stamp.pop { animation: none; }
+  #g-uth .uth-controls { grid-template-rows: 44px 48px; }
+  #g-uth .uth-felt { padding-bottom: 12px; --bow: 3.5%; }
+  #g-uth .uth-msg.result > b { font-size: 15px; }
+  #g-uth .uth-msg .lines { font-size: 11px; }
+}
+@media (orientation: portrait) and (max-width: 599px) {
+  /* phones: the names ride beside the cards, so the cards keep their size above the layout */
   #g-uth .uth-hand, #g-uth .uth-hand.dealer { flex-direction: row; }
   #g-uth .uth-head { position: absolute; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 2px; align-items: flex-start; width: max-content; }
   #g-uth .uth-hand.dealer .uth-head { right: calc(100% + 8px); align-items: flex-end; }
   #g-uth .uth-hand.player .uth-head { left: calc(100% + 8px); }
   #g-uth .uth-name { font-size: 11px; max-width: 31vw; white-space: normal; text-align: center; }
-  #g-uth .uth-lab b { font-size: 12px; letter-spacing: 0.04em; }
-  #g-uth .uth-controls { grid-template-rows: 44px 48px; }
   #g-uth .uth-print { display: none; }
-  #g-uth .uth-felt { padding-bottom: 16px; }
-  #g-uth .uth-msg.result > b { font-size: 15px; }
-  #g-uth .uth-msg .lines { font-size: 11px; }
 }
-@media (orientation: portrait) and (max-width: 360px) {
-  #g-uth .uth-lab b { font-size: 12px; letter-spacing: 0.04em; }
-  #g-uth .uth-lab small { font-size: 8.5px; }
+@media (orientation: portrait) and (max-width: 599px) and (min-height: 721px) and (max-height: 800px) {
+  /* mid-height phone: the same layout, drawn tighter */
+  #g-uth .uth-spots { --sp: 46px; --dm: 60px; --lf: 9px; --ll: 10.5px; gap: 3px 6px; }
+  #g-uth .uth-amt { font-size: 9px; line-height: 12px; padding: 0 4px; }
+  #g-uth .uth-stamp { font-size: 9.5px; padding: 0 4px; }
+}
+@media (orientation: portrait) and (max-width: 599px) and (min-height: 880px) {
+  /* tall phone: there is room, the layout grows */
+  #g-uth .uth-spots { --sp: 60px; --dm: 76px; --lf: 10.5px; --ll: 12.5px; gap: 5px 7px; }
+  #g-uth .uth-name { font-size: 12px; }
 }
 @media (min-width: 600px) and (min-height: 600px) {
   #g-uth .uth-who { font-size: 12px; }
@@ -473,24 +656,36 @@
   #g-uth .uth-msg.result > b { font-size: 22px; }
   #g-uth .uth-msg .lines { font-size: 14px; }
   #g-uth .uth-msg .coach { font-size: 13px; }
-  #g-uth .uth-spot { --chip: 38px; }
-  #g-uth .uth-lab b { font-size: 18px; }
-  #g-uth .uth-lab small { font-size: 11.5px; }
+  #g-uth .uth-amt { font-size: 12px; line-height: 16px; padding: 0 7px; bottom: -6px; }
+  #g-uth .uth-mult { font-size: 12.5px; line-height: 17px; }
+  #g-uth .uth-stamp { font-size: 12.5px; }
+  #g-uth .uth-shape { border-width: 4px; }
+  #g-uth .uth-eq { font-size: 26px; }
   #g-uth .uth-controls { grid-template-rows: 44px 60px; }
   #g-uth .uth-controls .ctl { font-size: 13px; }
 }
 @media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) {
   #g-uth { max-width: 720px; }
-  #g-uth .uth-spots { grid-template-rows: 68px 60px; }
+  /* tablet, upright: the diamond and its pays on the left, the rings and the Blind pays on the right */
+  #g-uth .uth-spots {
+    --sp: 76px;
+    --dm: 108px;
+    --lf: 11.5px;
+    --ll: 15px;
+    grid-template-columns: var(--dm) minmax(0, 1fr) var(--sp) 26px var(--sp) minmax(0, 1.1fr);
+    grid-template-rows: var(--sp) var(--sp);
+    grid-template-areas:
+      "trips ltrips ante eq    blind lblind"
+      "trips ltrips play lplay lplay lblind";
+    gap: 8px 12px;
+    padding: 0 10px;
+  }
+  #g-uth .uth-spot.s-trips { margin-left: 0; }
+  #g-uth .l-trips .uth-rows { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  #g-uth .uth-felt { padding-bottom: 30px; }
+  #g-uth .uth-note { bottom: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #g-uth .uth-card.in, #g-uth .uth-card.flip, #g-uth .uth-msg.pop, #g-uth .uth-stamp.pop { animation: none !important; }
 }
-
-/* the Trips pay table on the spot */
-#g-uth .uth-tp { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; width: 100%; margin-top: 2px; }
-#g-uth .uth-tp i { display: flex; justify-content: space-between; gap: 3px; font-style: normal; font-size: 8.5px; line-height: 1.25; font-weight: 800; white-space: nowrap; }
-#g-uth .uth-tp em { font-style: normal; color: var(--uth-trips-hi); overflow: hidden; text-overflow: ellipsis; }
-#g-uth .uth-tp u { text-decoration: none; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
-@media (orientation: landscape) and (max-height: 520px) { #g-uth .uth-tp { display: none; } }
