@@ -472,9 +472,10 @@
 #g-baccarat .baccarat-spot.win, #g-baccarat .baccarat-spot.hit { border-color: var(--gold-hi); box-shadow: 0 0 0 1.5px var(--gold-hi), 0 0 12px rgba(255, 215, 100, 0.45); }
 #g-baccarat .baccarat-stamp {
   position: absolute;
+  /* tucked inside the spot's top-right corner: the result banner above can never clip it */
   right: 4px;
-  top: -9px;
-  z-index: 2;
+  top: 3px;
+  z-index: 4;
   padding: 1px 6px;
   border-radius: var(--r-xs);
   font-size: var(--fs-xs);

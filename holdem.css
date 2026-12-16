@@ -169,7 +169,8 @@
 .holdem-hole .holdem-card:first-child { transform: rotate(-4deg); }
 .holdem-hole.up { --cw: calc(var(--sw, 24px) * 1.3); }
 .holdem-hole.up .holdem-card + .holdem-card { margin-left: calc(var(--cw) * -0.25); }
-.holdem-seat.hero .holdem-hole { --cw: var(--hw, 50px); margin-bottom: calc(var(--cw) * -0.18); }
+/* your cards sit fully above your plate (only the tilt's corner tips touch it), so ranks and suits stay legible */
+.holdem-seat.hero .holdem-hole { --cw: var(--hw, 50px); margin-bottom: 2px; }
 .holdem-seat.hero .holdem-hole .holdem-card + .holdem-card { margin-left: calc(var(--cw) * -0.12); transform: rotate(4deg); }
 .holdem-seat.hero .holdem-hole .holdem-card:first-child { transform: rotate(-3deg); }
 
@@ -272,6 +273,7 @@
   z-index: 3;
   transition: left 0.45s ease, top 0.45s ease;
 }
+.holdem-dealer[hidden] { display: none; }
 
 /* ----- the action bar ----- */
 .holdem-controls { grid-area: controls; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
