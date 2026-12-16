@@ -35,7 +35,86 @@
   --tray-chip: min(46px, calc((min(100vw, 640px) - 96px) / 7.3)); /* 6 chips + plaque across */
 
   --serif: ui-serif, Georgia, "Times New Roman", serif;
-  --sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --sans: -apple-system, system-ui, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: -apple-system, system-ui, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* ---------------- DESIGN SYSTEM (v36) ----------------
+     Every table uses these instead of private values.
+     Fonts: --sans for all UI text; --serif ONLY for printed-felt display
+     accents (table legends like PASS LINE, BLACKJACK PAYS 3 TO 2, sheet
+     titles). Money/counters: font-variant-numeric: tabular-nums. */
+  --fs-2xs: 10px;   /* felt micro labels, meter captions */
+  --fs-xs: 11px;    /* captions, pay-table small print */
+  --fs-sm: 13px;    /* secondary text, list row detail */
+  --fs-md: 15px;    /* body, list rows, buttons */
+  --fs-lg: 17px;    /* primary buttons, row titles (iOS body) */
+  --fs-xl: 20px;    /* sheet titles */
+  --fs-2xl: 24px;   /* hero numbers */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  --ls-caps: 0.06em;   /* letter-spacing for UPPERCASE labels */
+  --ls-tight: -0.01em; /* large display text */
+
+  /* Radii (concentric rule: inner radius = outer radius - padding) */
+  --r-xs: 6px;    /* tiny tags, felt spots */
+  --r-sm: 8px;    /* small buttons, inputs, meter cells */
+  --r-md: 12px;   /* buttons (.ctl), cards, list groups */
+  --r-lg: 16px;   /* panels, felt, dialogs */
+  --r-xl: 22px;   /* sheets (top corners) */
+  --r-pill: 999px;
+
+  /* Spacing: 4px grid */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Borders / hairlines */
+  --hairline: 1px solid rgba(247, 239, 216, 0.10);
+  --hairline-gold: 1px solid rgba(217, 180, 91, 0.38);
+  --border-gold: 1.5px solid rgba(217, 180, 91, 0.62);
+
+  /* Surfaces (dark UI chrome, not felt) */
+  --surface-0: #0d0906;               /* app background */
+  --surface-1: #1a130d;               /* cards, meters, sheet */
+  --surface-2: #241a12;               /* grouped list rows, secondary buttons */
+  --surface-3: #2f2318;               /* pressed / selected secondary */
+  --scrim: rgba(5, 3, 2, 0.62);
+
+  /* Elevation (cheap shadows only, no blur filters) */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  /* Semantic colors */
+  --accent: var(--gold);
+  --on-accent: #1d1406;
+  --text-1: var(--cream);
+  --text-2: rgba(247, 239, 216, 0.70);
+  --text-3: rgba(247, 239, 216, 0.45);
+  --push: #e9c46a;
+  --danger: #e5484d;
+  --danger-bg: #5a1a1c;
+  --gold-grad: linear-gradient(180deg, #f3d98a 0%, #d9b45b 55%, #b8913c 100%);
+
+  /* Motion */
+  --dur-1: 120ms;   /* press feedback */
+  --dur-2: 200ms;   /* small transitions */
+  --dur-3: 320ms;   /* sheets, dialogs */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --press-scale: 0.97;
+
+  /* Targets */
+  --tap: 44px;
+  --focus-ring: 0 0 0 2px var(--surface-0), 0 0 0 4px rgba(246, 226, 160, 0.9);
 
   color-scheme: dark;
 }
