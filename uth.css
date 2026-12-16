@@ -576,7 +576,7 @@
   #g-uth .uth-head { position: absolute; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 2px; align-items: flex-start; width: max-content; }
   #g-uth .uth-hand.dealer .uth-head { right: calc(100% + 8px); align-items: flex-end; }
   #g-uth .uth-hand.player .uth-head { left: calc(100% + 8px); }
-  #g-uth .uth-name { font-size: 10.5px; max-width: 26vw; white-space: normal; text-align: center; }
+  #g-uth .uth-name { font-size: 10.5px; max-width: 26vw; white-space: normal; text-align: center; border-radius: var(--r-sm); line-height: 1.25; padding: 2px 6px; }
   #g-uth .uth-print { display: none; }
   #g-uth .uth-msg { min-height: 28px; }
   #g-uth .uth-msg > b { font-size: 12.5px; }
@@ -642,7 +642,7 @@
   #g-uth .uth-head { position: absolute; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 2px; align-items: flex-start; width: max-content; }
   #g-uth .uth-hand.dealer .uth-head { right: calc(100% + 8px); align-items: flex-end; }
   #g-uth .uth-hand.player .uth-head { left: calc(100% + 8px); }
-  #g-uth .uth-name { font-size: 11px; max-width: 31vw; white-space: normal; text-align: center; }
+  #g-uth .uth-name { font-size: 11px; max-width: 31vw; white-space: normal; text-align: center; border-radius: var(--r-sm); line-height: 1.25; padding: 2px 6px; }
   #g-uth .uth-print { display: none; }
 }
 @media (orientation: portrait) and (max-width: 599px) and (min-height: 721px) and (max-height: 800px) {

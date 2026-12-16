@@ -291,7 +291,7 @@
 .bj-res.win { color: var(--win); border-color: var(--win); }
 .bj-res.push { color: var(--push); border-color: var(--push); }
 .bj-res.blackjack { background: var(--gold-grad); color: var(--on-accent); border-color: #fff3c0; }
-.bj-res.lose, .bj-res.bust { color: var(--lose); border-color: var(--lose); }
+.bj-res.lose, .bj-res.bust { color: #fff; background: #b02a22; border-color: rgba(255, 255, 255, 0.55); }
 .bj-res.surrender { color: #e0b48a; border-color: #e0b48a; }
 @keyframes bjStamp { from { transform: translate(-50%, -50%) rotate(-4deg) scale(1.5); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-4deg) scale(1); opacity: 1; } }
 
