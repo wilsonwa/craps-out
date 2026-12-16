@@ -31,12 +31,12 @@
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   grid-template-rows: auto auto;
   grid-template-areas: "bead road" "stats stats";
-  gap: 3px 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: linear-gradient(#1a1410, #0b0806);
-  border: 1px solid rgba(217, 180, 91, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  border: var(--hairline-gold);
+  box-shadow: var(--inset-hi), var(--shadow-1);
 }
 #g-baccarat .baccarat-roadwrap.bead { grid-area: bead; }
 #g-baccarat .baccarat-roadwrap.road { grid-area: road; }
@@ -49,8 +49,10 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  border-radius: 4px;
-  background: #f4f1e8;
+  /* concentric: the board's 12px corner less its 4px padding */
+  border-radius: calc(var(--r-md) - var(--sp-1));
+  background: #0c0907;
+  box-shadow: inset 0 0 0 1px rgba(217, 180, 91, 0.22), inset 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 #g-baccarat .baccarat-scroll::-webkit-scrollbar { display: none; }
 #g-baccarat .baccarat-grid {
@@ -58,8 +60,8 @@
   height: calc(var(--rc) * 6 + 1px);
   min-width: 100%;
   background-image:
-    linear-gradient(to right, rgba(60, 50, 40, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(60, 50, 40, 0.22) 1px, transparent 1px);
+    linear-gradient(to right, rgba(217, 180, 91, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(217, 180, 91, 0.16) 1px, transparent 1px);
   background-size: var(--rc) var(--rc);
 }
 #g-baccarat .baccarat-grid > span {
@@ -78,8 +80,8 @@
   background: var(--c);
 }
 #g-baccarat .bp {
-  font-size: calc(var(--rc) * 0.62);
-  font-weight: 900;
+  font-size: calc(var(--rc) * 0.6);
+  font-weight: var(--fw-bold);
   line-height: 1;
   color: #fff;
   font-variant-numeric: tabular-nums;
@@ -112,10 +114,10 @@
 #g-baccarat .br u {
   position: relative;
   font-size: calc(var(--rc) * 0.56);
-  font-weight: 900;
+  font-weight: var(--fw-bold);
   line-height: 1;
   text-decoration: none;
-  color: #0b5f31;
+  color: var(--tie-hi);
 }
 /* pair dots: Banker pair top left, Player pair bottom right */
 #g-baccarat .baccarat-grid .pb, #g-baccarat .baccarat-grid .pp {
@@ -123,7 +125,7 @@
   width: max(3px, calc(var(--rc) * 0.3));
   height: max(3px, calc(var(--rc) * 0.3));
   border-radius: 50%;
-  border: 1px solid #f4f1e8;
+  border: 1px solid #0c0907;
 }
 #g-baccarat .baccarat-grid .pb { left: 0; top: 0; background: var(--bk); }
 #g-baccarat .baccarat-grid .pp { right: 0; bottom: 0; background: var(--pl); }
@@ -132,24 +134,25 @@
   grid-area: stats;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 2px;
-  font-size: 11px;
-  font-weight: 800;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
-  color: var(--cream);
+  color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
 }
-#g-baccarat .baccarat-stats .n { margin-left: auto; color: var(--cream-dim); font-weight: 700; }
+#g-baccarat .baccarat-stats .n { margin-left: auto; color: var(--text-3); font-weight: var(--fw-medium); }
 .baccarat-dot {
   display: inline-grid;
   place-items: center;
   width: 15px;
   height: 15px;
   border-radius: 50%;
+  margin-right: 2px;
   font-size: 9px;
-  font-weight: 900;
+  font-weight: var(--fw-bold);
   line-height: 1;
   color: #fff;
   background: #555;
@@ -209,19 +212,19 @@
   justify-content: center;
   gap: 4px;
   padding: 4px 2px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(232, 199, 112, 0.35);
-  transition: box-shadow 0.25s, border-color 0.25s, background-color 0.25s;
+  border-radius: var(--r-md);
+  border: 1.5px solid rgba(232, 199, 112, 0.22);
+  transition: box-shadow var(--dur-3) var(--ease-out), border-color var(--dur-3) var(--ease-out), background-color var(--dur-3) var(--ease-out);
 }
-#g-baccarat .baccarat-hand.player { background: rgba(47, 111, 214, 0.12); }
-#g-baccarat .baccarat-hand.banker { background: rgba(200, 48, 42, 0.12); }
+#g-baccarat .baccarat-hand.player { background: rgba(47, 111, 214, 0.10); border-color: rgba(143, 182, 255, 0.28); }
+#g-baccarat .baccarat-hand.banker { background: rgba(200, 48, 42, 0.10); border-color: rgba(255, 156, 148, 0.28); }
 #g-baccarat .baccarat-hand.player.won { border-color: var(--pl-hi); box-shadow: 0 0 14px rgba(120, 170, 255, 0.7), inset 0 0 12px rgba(120, 170, 255, 0.25); }
 #g-baccarat .baccarat-hand.banker.won { border-color: var(--bk-hi); box-shadow: 0 0 14px rgba(255, 120, 110, 0.7), inset 0 0 12px rgba(255, 120, 110, 0.25); }
 #g-baccarat .baccarat-hand.tied { border-color: var(--tie-hi); box-shadow: 0 0 12px rgba(120, 240, 170, 0.55); }
 #g-baccarat .baccarat-who {
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.22em;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 #g-baccarat .player .baccarat-who { color: var(--pl-hi); }
@@ -236,15 +239,17 @@
 #g-baccarat .baccarat-tot {
   min-width: 34px;
   padding: 1px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   text-align: center;
-  font-size: 17px;
-  font-weight: 900;
+  font-family: var(--display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
   background: rgba(8, 5, 3, 0.82);
   color: #fff;
-  border: 1px solid rgba(217, 180, 91, 0.6);
+  border: var(--hairline-gold);
+  box-shadow: var(--shadow-1);
 }
 #g-baccarat .baccarat-tot.natural { color: #1b1200; background: linear-gradient(#fff0b0, #f2c34a); border-color: #fff3c0; }
 
@@ -255,22 +260,23 @@
   width: var(--cw, 44px);
   height: calc(var(--cw, 44px) * 1.4);
   border-radius: calc(var(--cw, 44px) * 0.1);
-  background: linear-gradient(160deg, #ffffff, #f3eee0);
-  color: #17120d;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  background: linear-gradient(165deg, #fffdf7 0%, #f3eee1 100%);
+  color: #1a1410;
+  font-family: var(--display);
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
 /* the third card goes on a little lower, as a dealer squares it off */
 #g-baccarat .baccarat-card.third { margin-top: calc(var(--cw, 44px) * 0.28); }
-#g-baccarat .baccarat-card.red { color: #c9151c; }
+#g-baccarat .baccarat-card.red { color: #c8161d; }
 #g-baccarat .baccarat-card b {
   position: absolute;
   top: 5%;
   left: 7%;
   font-size: calc(var(--cw, 44px) * 0.36);
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
 }
 #g-baccarat .baccarat-card.ten b { font-size: calc(var(--cw, 44px) * 0.31); letter-spacing: -0.1em; left: 4%; top: 6%; }
 #g-baccarat .baccarat-card i {
@@ -291,9 +297,10 @@
 }
 #g-baccarat .baccarat-card.back {
   background:
-    radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 12%, transparent 13%),
-    repeating-linear-gradient(45deg, #1d3f8f 0 4px, #2a56b8 4px 8px);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #fbf6e8, inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+    radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 11%, transparent 12%),
+    repeating-linear-gradient(45deg, #8a1414 0 3px, #a81c1c 3px 6px);
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 max(2px, calc(var(--cw, 44px) * 0.05)) #fbf6e8, inset 0 0 0 calc(max(2px, calc(var(--cw, 44px) * 0.05)) + 1px) rgba(0, 0, 0, 0.3);
 }
 #g-baccarat .baccarat-card.in { animation: baccaratDeal 0.32s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 @keyframes baccaratDeal {
@@ -316,12 +323,15 @@
 }
 #g-baccarat .baccarat-arc { display: block; width: 100%; max-width: 420px; height: auto; max-height: 40px; overflow: visible; }
 #g-baccarat .baccarat-arc .a1 { font-family: var(--serif); font-size: 17px; font-weight: 700; letter-spacing: 2px; fill: var(--gold-hi); }
-#g-baccarat .baccarat-arc .a2 { font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: 1.3px; fill: rgba(247, 239, 216, 0.78); }
+#g-baccarat .baccarat-arc .a2 { font-family: var(--sans); font-size: 9px; font-weight: var(--fw-bold); letter-spacing: 1.3px; fill: var(--text-2); }
 #g-baccarat .baccarat-msg {
   min-height: 18px;
-  font-size: 14px;
-  font-weight: 800;
-  color: #fff;
+  font-family: var(--sans);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.005em;
+  color: var(--text-1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   white-space: nowrap;
 }
 #g-baccarat .baccarat-msg.gold { color: var(--gold-hi); }
@@ -333,15 +343,15 @@
   z-index: 3;
   width: max-content;
   max-width: 96%;
-  padding: 5px 14px 6px;
-  border-radius: 12px;
+  padding: 6px 16px 7px;
+  border-radius: var(--r-md);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  background: #0b0806;
-  border: 2px solid var(--gold);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+  background: rgba(13, 9, 6, 0.94);
+  border: 1.5px solid var(--gold);
+  box-shadow: var(--shadow-3);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -350,20 +360,21 @@
 #g-baccarat .baccarat-result.w-banker { border-color: var(--bk-hi); }
 #g-baccarat .baccarat-result.w-tie { border-color: var(--tie-hi); }
 #g-baccarat .baccarat-result b {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-variant-numeric: lining-nums tabular-nums;
-  font-size: 19px;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
 }
 #g-baccarat .baccarat-result.w-player b { color: var(--pl-hi); }
 #g-baccarat .baccarat-result.w-banker b { color: var(--bk-hi); }
 #g-baccarat .baccarat-result.w-tie b { color: var(--tie-hi); }
-#g-baccarat .baccarat-result .sub { font-size: 12.5px; font-weight: 800; color: var(--cream); white-space: normal; text-align: center; line-height: 1.25; }
+#g-baccarat .baccarat-result .sub { font-size: var(--fs-sm); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; color: var(--text-1); white-space: normal; text-align: center; line-height: 1.25; }
 #g-baccarat .baccarat-result .pos { color: var(--win); }
-#g-baccarat .baccarat-result .neg { color: #ff9c94; }
+#g-baccarat .baccarat-result .neg { color: var(--lose); }
 #g-baccarat .baccarat-result .com { color: var(--gold-hi); }
-#g-baccarat .baccarat-result .note { color: var(--cream-dim); }
+#g-baccarat .baccarat-result .note { color: var(--text-2); }
 #g-baccarat .baccarat-result.pop { animation: baccaratPop 0.25s ease-out both; }
 @keyframes baccaratPop { from { transform: translate(-50%, -50%) scale(1.3); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 
@@ -384,25 +395,28 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr);
   align-items: center;
-  padding: 4px 6px;
-  border-radius: 12px;
-  border: 2px solid var(--line);
-  background: rgba(0, 0, 0, 0.1);
-  color: var(--cream);
+  padding: 4px 8px;
+  border-radius: var(--r-md);
+  border: 1.5px solid rgba(232, 199, 112, 0.7);
+  background: rgba(0, 0, 0, 0.14);
+  box-shadow: var(--inset-hi);
+  color: var(--text-1);
   text-align: left;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1);
 }
-#g-baccarat .baccarat-spot:active { filter: brightness(1.15); }
+#g-baccarat .baccarat-spot:active { transform: scale(var(--press-scale)); background-color: rgba(255, 255, 255, 0.08); }
 #g-baccarat .s-player, #g-baccarat .s-banker { grid-column: span 3; }
-#g-baccarat .s-player { border-color: var(--pl-hi); background: rgba(47, 111, 214, 0.22); }
-#g-baccarat .s-banker { border-color: var(--bk-hi); background: rgba(200, 48, 42, 0.22); }
-#g-baccarat .s-tie { border-color: var(--tie-hi); background: rgba(25, 165, 90, 0.16); }
+#g-baccarat .s-player { border-color: rgba(143, 182, 255, 0.8); background: rgba(47, 111, 214, 0.2); }
+#g-baccarat .s-banker { border-color: rgba(255, 156, 148, 0.8); background: rgba(200, 48, 42, 0.2); }
+#g-baccarat .s-tie { border-color: rgba(127, 240, 170, 0.75); background: rgba(25, 165, 90, 0.16); }
 #g-baccarat .baccarat-lab { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 #g-baccarat .baccarat-lab b {
   font-family: var(--serif);
   font-size: 13px;
-  letter-spacing: 0.06em;
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--gold-hi);
   white-space: nowrap;
@@ -410,15 +424,15 @@
   text-overflow: ellipsis;
 }
 #g-baccarat .s-player .baccarat-lab b, #g-baccarat .s-banker .baccarat-lab b { font-size: 19px; color: #fff; }
-#g-baccarat .baccarat-lab small { font-size: 10px; font-weight: 800; color: var(--cream-dim); white-space: nowrap; }
+#g-baccarat .baccarat-lab small { font-family: var(--sans); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
 #g-baccarat .baccarat-edge {
   position: absolute;
   left: 6px;
   bottom: 3px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 9.5px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   line-height: 1.4;
   white-space: nowrap;
   color: #1b1200;
@@ -447,37 +461,38 @@
   right: 6px;
   bottom: 1px;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
-  color: #ffd76a;
+  color: var(--gold-hi);
   white-space: nowrap;
   pointer-events: none;
 }
 #g-baccarat .baccarat-amt:empty { display: none; }
-#g-baccarat .baccarat-spot.lose .baccarat-stack .chip { opacity: 0.35; filter: grayscale(0.8); }
-#g-baccarat .baccarat-spot.win, #g-baccarat .baccarat-spot.hit { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 14px rgba(255, 215, 100, 0.55); }
+#g-baccarat .baccarat-spot.lose .baccarat-stack .chip { opacity: 0.35; }
+#g-baccarat .baccarat-spot.win, #g-baccarat .baccarat-spot.hit { border-color: var(--gold-hi); box-shadow: 0 0 0 1.5px var(--gold-hi), 0 0 12px rgba(255, 215, 100, 0.45); }
 #g-baccarat .baccarat-stamp {
   position: absolute;
   right: 4px;
   top: -9px;
   z-index: 2;
   padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.03em;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-caps);
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   white-space: nowrap;
   color: #fff;
-  background: #3a3631;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  background: #4a443d;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: var(--shadow-2);
   transform: rotate(-4deg);
   pointer-events: none;
 }
 #g-baccarat .baccarat-stamp[hidden] { display: none; }
-#g-baccarat .baccarat-stamp.win { background: #12883f; }
-#g-baccarat .baccarat-stamp.lose { background: #a3261d; }
+#g-baccarat .baccarat-stamp.win { background: #14853e; }
+#g-baccarat .baccarat-stamp.lose { background: #b02a22; }
 #g-baccarat .baccarat-stamp.pop { animation: baccaratStamp 0.22s ease-out both; }
 @keyframes baccaratStamp { from { transform: rotate(-4deg) scale(1.5); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
 
@@ -489,26 +504,28 @@
   gap: 5px;
   min-width: 0;
 }
-#g-baccarat .baccarat-controls .ctl { font-size: 11.5px; }
 #g-baccarat .baccarat-controls .roll { grid-column: 1 / -1; }
-#g-baccarat .baccarat-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; }
+#g-baccarat .baccarat-controls button:disabled { opacity: 0.38; cursor: default; }
 #g-baccarat .baccarat-controls button:disabled:active { transform: none; }
 
 /* ----- menu ----- */
-#g-baccarat .baccarat-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 14px; font-weight: 700; }
-#g-baccarat .baccarat-seg { display: flex; gap: 4px; flex: none; }
+#g-baccarat .baccarat-opt { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-2); font-size: var(--fs-md); font-weight: var(--fw-medium); }
+/* iOS segmented control */
+#g-baccarat .baccarat-seg { display: flex; gap: 2px; flex: none; padding: 2px; border-radius: var(--r-sm); background: var(--surface-2); box-shadow: inset 0 0 0 1px rgba(247, 239, 216, 0.06); }
 #g-baccarat .baccarat-seg button {
   min-width: 56px;
-  min-height: 40px;
-  padding: 0 10px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--cream);
-  background: linear-gradient(#4a4540, #24201c);
-  border: 1px solid rgba(217, 180, 91, 0.6);
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: calc(var(--r-sm) - 2px);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2);
 }
-#g-baccarat .baccarat-seg button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+#g-baccarat .baccarat-seg button[aria-pressed="true"] { background: #4a3d2e; color: var(--text-1); box-shadow: var(--shadow-1), var(--inset-hi); }
 #g-baccarat .baccarat-pay th { width: auto; }
 #g-baccarat .baccarat-pay thead th { color: var(--gold); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
 #g-baccarat .baccarat-pay td.num { text-align: right; white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -538,7 +555,7 @@
   }
   #g-baccarat .tray { align-self: center; }
   #g-baccarat .baccarat-board { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
-  #g-baccarat .baccarat-controls .ctl { font-size: 10px; letter-spacing: 0.02em; padding: 0; }
+  #g-baccarat .baccarat-controls .ctl { padding: 0; }
   #g-baccarat .baccarat-controls .roll { font-size: 22px; }
 }
 /* phone landscape: short; the tray lies four across and everything packs tighter */
@@ -629,7 +646,6 @@
   #g-baccarat .baccarat-result b { font-size: 24px; }
   #g-baccarat .baccarat-result .sub { font-size: 14px; }
   #g-baccarat .baccarat-controls { grid-template-rows: 44px 60px; }
-  #g-baccarat .baccarat-controls .ctl { font-size: 13px; }
 }
 @media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) {
   #g-baccarat { max-width: 720px; }

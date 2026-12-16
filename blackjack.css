@@ -100,9 +100,9 @@
   gap: 4px;
 }
 .bj-who {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--gold);
 }
@@ -119,19 +119,22 @@
 .bj-arc { display: block; width: 100%; max-width: 460px; height: auto; max-height: 78px; overflow: visible; }
 .bj-arc text { font-weight: 700; }
 .bj-arc .a1 { font-family: var(--serif); font-size: 21px; letter-spacing: 2.4px; fill: var(--gold-hi); }
-.bj-arc .a2 { font-family: var(--sans); font-size: 9.6px; font-weight: 800; letter-spacing: 1.3px; fill: rgba(247, 239, 216, 0.78); }
-.bj-arc .a3 { font-family: var(--sans); font-size: 9.2px; font-weight: 800; letter-spacing: 1.5px; fill: var(--gold-hi); }
+.bj-arc .a2 { font-family: var(--sans); font-size: 9.6px; font-weight: var(--fw-bold); letter-spacing: 1.3px; fill: var(--text-2); }
+.bj-arc .a3 { font-family: var(--sans); font-size: 9.2px; font-weight: var(--fw-bold); letter-spacing: 1.5px; fill: var(--gold-hi); }
 .bj-arc .band { fill: none; stroke: rgba(8, 5, 3, 0.4); stroke-width: 14; stroke-linecap: round; }
 .bj-msg {
   margin-top: 2px;
   min-height: 18px;
-  font-size: 14px;
-  font-weight: 800;
-  color: #fff;
+  font-family: var(--sans);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.005em;
+  color: var(--text-1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   white-space: nowrap;
 }
 .bj-msg.pos { color: var(--win); }
-.bj-msg.neg { color: #ff9c94; }
+.bj-msg.neg { color: var(--lose); }
 
 /* ----- seats ----- */
 .bj-seats {
@@ -172,7 +175,8 @@
   gap: 2px;
   padding-bottom: 1px;
 }
-.bj-spot.turn .bj-ring { border-color: var(--gold-hi); box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 10px rgba(255, 215, 100, 0.6); }
+.bj-spot.turn .bj-ring { border-color: var(--gold-hi); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.12), inset 0 0 0 4px rgba(232, 199, 112, 0.3), 0 0 10px rgba(255, 215, 100, 0.55); }
+/* a printed betting circle: gold ring, a fine inner ring, a slightly darker well */
 .bj-ring {
   position: relative;
   --chip: 30px;
@@ -181,18 +185,20 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 2px solid var(--line);
-  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4);
+  border: 1.5px solid rgba(232, 199, 112, 0.75);
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.16) 0%, rgba(0, 0, 0, 0.06) 70%);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.12), inset 0 0 0 4px rgba(232, 199, 112, 0.3);
+  font-family: var(--sans);
   font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--cream-dim);
+  color: rgba(246, 226, 160, 0.62);
 }
 .bj-spot.open .bj-ring { animation: bjPulse 1.8s ease-in-out infinite; }
 @keyframes bjPulse {
-  0%, 100% { box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(246, 226, 160, 0); }
-  50% { box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4), 0 0 0 4px rgba(246, 226, 160, 0.28); }
+  0%, 100% { box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.12), inset 0 0 0 4px rgba(232, 199, 112, 0.3), 0 0 0 0 rgba(246, 226, 160, 0); }
+  50% { box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.12), inset 0 0 0 4px rgba(232, 199, 112, 0.3), 0 0 0 4px rgba(246, 226, 160, 0.24); }
 }
 /* after the hand: the dealer's chips paid in beside the bet, or the bet taken away */
 .bj-ring .chip.won {
@@ -213,14 +219,14 @@
 @keyframes bjPaid { from { transform: translateY(-150px) scale(0.8); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
 @keyframes bjTaken { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-170px) scale(0.8); opacity: 0; } }
 .bj-amt.pos, .bj-wager.pos { color: var(--win); }
-.bj-amt.neg, .bj-wager.neg { color: #ff9c94; }
-.bj-amt.zero { color: var(--cream); }
+.bj-amt.neg, .bj-wager.neg { color: var(--lose); }
+.bj-amt.zero { color: var(--push); }
 .bj-amt {
   min-height: 14px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
-  color: #ffd76a;
+  color: var(--gold-hi);
   white-space: nowrap;
 }
 
@@ -232,8 +238,9 @@
   align-items: center;
   gap: 2px;
   padding: 3px 4px 2px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   border: 1.5px solid transparent;
+  transition: background-color var(--dur-2), border-color var(--dur-2);
 }
 .bj-hand.active {
   border-color: var(--gold-hi);
@@ -244,42 +251,42 @@
 .bj-cards { display: flex; justify-content: center; min-height: calc(var(--cw, 44px) * 1.4); }
 .bj-meta { display: flex; align-items: center; gap: 4px; min-height: 17px; }
 .bj-tot, .bj-wager {
-  padding: 1px 6px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
   font-size: 11.5px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.bj-tot { background: rgba(8, 5, 3, 0.82); color: #fff; border: 1px solid rgba(217, 180, 91, 0.6); }
-.bj-tot.bust { color: #ff8f86; border-color: #ff8f86; }
-.bj-tot.bjk { color: #1b1200; background: linear-gradient(#fff0b0, #f2c34a); border-color: #fff3c0; }
-.bj-wager { color: #ffd76a; background: rgba(8, 5, 3, 0.55); }
+.bj-tot { font-family: var(--display); background: rgba(8, 5, 3, 0.82); color: #fff; border: var(--hairline-gold); box-shadow: var(--shadow-1); }
+.bj-tot.bust { color: var(--lose); border-color: var(--lose); }
+.bj-tot.bjk { color: var(--on-accent); background: var(--gold-grad); border-color: #fff3c0; }
+.bj-wager { color: var(--gold-hi); background: rgba(8, 5, 3, 0.55); }
 .bj-res {
   position: absolute;
   left: 50%;
   top: calc(var(--cw, 44px) * 0.7);
   transform: translate(-50%, -50%) rotate(-6deg);
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   /* follows the card size, so the stamp stays inside a small split hand */
   font-size: clamp(8px, calc(var(--cw, 44px) * 0.21), 12px);
-  font-weight: 900;
-  letter-spacing: 0.03em;
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   white-space: nowrap;
   color: #fff;
-  background: #3a3631;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  background: #4a443d;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: var(--shadow-2);
   z-index: 2;
   pointer-events: none;
 }
 .bj-res.pop { animation: bjStamp 0.22s ease-out both; animation-delay: var(--d, 0s); }
-.bj-res.win { background: #12883f; }
-.bj-res.blackjack { background: linear-gradient(#fff0b0, #f2c34a 55%, #c48a16); color: #2a1800; border-color: #fff3c0; }
-.bj-res.lose, .bj-res.bust { background: #a3261d; }
+.bj-res.win { background: #14853e; }
+.bj-res.blackjack { background: var(--gold-grad); color: var(--on-accent); border-color: #fff3c0; }
+.bj-res.lose, .bj-res.bust { background: #b02a22; }
 .bj-res.surrender { background: #6b4a2a; }
 @keyframes bjStamp { from { transform: translate(-50%, -50%) rotate(-6deg) scale(1.5); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-6deg) scale(1); opacity: 1; } }
 
@@ -290,22 +297,23 @@
   width: var(--cw, 44px);
   height: calc(var(--cw, 44px) * 1.4);
   border-radius: calc(var(--cw, 44px) * 0.1);
-  background: linear-gradient(160deg, #ffffff, #f3eee0);
-  color: #17120d;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  background: linear-gradient(165deg, #fffdf7 0%, #f3eee1 100%);
+  color: #1a1410;
+  font-family: var(--display);
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(0, 0, 0, 0.3);
   overflow: hidden;
   font-style: normal;
 }
 .bj-card + .bj-card { margin-left: calc(var(--cw, 44px) * -0.56); }
-.bj-card.red { color: #c9151c; }
+.bj-card.red { color: #c8161d; }
 .bj-card b {
   position: absolute;
   top: 5%;
   left: 7%;
   font-size: calc(var(--cw, 44px) * 0.36);
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
 }
 .bj-card.ten b { font-size: calc(var(--cw, 44px) * 0.31); letter-spacing: -0.1em; left: 4%; top: 6%; }
 .bj-card i {
@@ -326,9 +334,10 @@
 }
 .bj-card.back {
   background:
-    radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 12%, transparent 13%),
-    repeating-linear-gradient(45deg, #8f1212 0 4px, #b01a1a 4px 8px);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #fbf6e8, inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+    radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 11%, transparent 12%),
+    repeating-linear-gradient(45deg, #8a1414 0 3px, #a81c1c 3px 6px);
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 max(2px, calc(var(--cw, 44px) * 0.05)) #fbf6e8, inset 0 0 0 calc(max(2px, calc(var(--cw, 44px) * 0.05)) + 1px) rgba(0, 0, 0, 0.3);
 }
 .bj-card.in { animation: bjDeal 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) both; animation-delay: var(--d, 0s); }
 @keyframes bjDeal {
@@ -348,21 +357,21 @@
   grid-template-rows: 38px 52px;
   gap: 5px;
 }
-.bj-ctl-row .ctl { grid-column: span 2; font-size: 11.5px; }
+.bj-ctl-row .ctl { grid-column: span 2; }
 .bj-ctl-row.bet .roll { grid-column: 1 / -1; }
 .bj-ctl-row.play .ctl.stand, .bj-ctl-row.play .roll { grid-column: span 3; }
 .bj-ctl-row .ctl.stand {
   font-size: 20px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: #fff;
-  background: linear-gradient(#b23a2f, #6e1811);
-  border-color: #ffb3a8;
+  background: linear-gradient(#b8392f, #7a1b13);
+  border-color: rgba(255, 179, 168, 0.75);
 }
-.bj-controls button { transition: opacity 0.15s ease, filter 0.15s ease; }
+.bj-controls button { transition: opacity var(--dur-2) ease; }
 /* the buttons lock for a moment after every card; the short delay keeps that
    from flashing Hit and Stand grey on each tap, a real lock still shows */
-.bj-controls button:disabled { opacity: 0.36; filter: grayscale(0.7); cursor: default; transition-delay: 0.12s; }
-.bj-controls button:disabled:active { transform: none; filter: grayscale(0.7); }
+.bj-controls button:disabled { opacity: 0.38; cursor: default; transition-delay: 0.12s; }
+.bj-controls button:disabled:active { transform: none; }
 
 /* ----- training: the read-outs on the felt ----- */
 .bj-hud span {
@@ -370,11 +379,11 @@
   top: 12px;
   z-index: 3;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: rgba(8, 5, 3, 0.62);
-  border: 1px solid rgba(217, 180, 91, 0.4);
+  border: var(--hairline-gold);
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   color: var(--cream);
   white-space: nowrap;
@@ -383,7 +392,7 @@
 .bj-hud .hud-coach { left: 13px; }
 .bj-hud .hud-count { right: 13px; }
 .bj-hud span.good { border-color: var(--win); color: var(--win); }
-.bj-hud span.bad { border-color: #ff8f86; color: #ff9c94; }
+.bj-hud span.bad { border-color: var(--lose); color: var(--lose); }
 /* Hi-Lo value on each card while the count is shown */
 .bj-card u {
   position: absolute;
@@ -392,45 +401,51 @@
   padding: 0 calc(var(--cw, 44px) * 0.04);
   border-radius: 3px;
   font-size: calc(var(--cw, 44px) * 0.22);
-  font-weight: 900;
+  font-weight: var(--fw-heavy);
   line-height: 1.25;
   text-decoration: none;
   color: #fff;
   background: #6b6660;
 }
-.bj-card u.pos { background: #12883f; }
-.bj-card u.neg { background: #a3261d; }
+.bj-card u.pos { background: #14853e; }
+.bj-card u.neg { background: #b02a22; }
 
 /* count quiz */
 .bj-step { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 10px; margin: 0 0 14px; }
 .bj-step button {
   height: 56px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
+  font-family: var(--display);
   font-size: 30px;
-  font-weight: 800;
+  font-weight: var(--fw-semibold);
   line-height: 1;
-  color: var(--cream);
-  background: linear-gradient(#4a4540, #24201c);
-  border: 1px solid rgba(217, 180, 91, 0.6);
+  color: var(--text-1);
+  background: var(--surface-2);
+  border: var(--hairline);
+  box-shadow: var(--inset-hi);
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1);
 }
-.bj-step button:active { filter: brightness(1.25); }
-.bj-step output { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
+.bj-step button:active { transform: scale(var(--press-scale)); background: var(--surface-3); }
+.bj-step output { font-family: var(--display); font-size: 40px; font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; color: var(--text-1); }
 
 /* training options in the menu */
-.bj-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 14px; font-weight: 700; }
-.bj-seg { display: flex; gap: 4px; }
+.bj-opt { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-2); font-size: var(--fs-md); font-weight: var(--fw-medium); }
+/* iOS segmented control (also used by the craps menu's Table choice) */
+.bj-seg { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--surface-2); box-shadow: inset 0 0 0 1px rgba(247, 239, 216, 0.06); }
 .bj-seg button {
   min-width: 56px;
-  min-height: 38px;
-  padding: 0 10px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--cream);
-  background: linear-gradient(#4a4540, #24201c);
-  border: 1px solid rgba(217, 180, 91, 0.6);
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: calc(var(--r-sm) - 2px);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2);
 }
-.bj-seg button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+.bj-seg button[aria-pressed="true"] { background: #4a3d2e; color: var(--text-1); box-shadow: var(--shadow-1), var(--inset-hi); }
 
 /* strategy chart in the menu */
 .bj-chart table { width: 100%; border-collapse: separate; border-spacing: 1px; table-layout: fixed; font-size: 11px; font-weight: 800; text-align: center; }
@@ -448,37 +463,41 @@
 .bj-key b:first-child { margin-left: 0; }
 
 /* ----- deck choice in the menu ----- */
-.bj-decks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bj-decks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--surface-2); box-shadow: inset 0 0 0 1px rgba(247, 239, 216, 0.06); }
 .bj-decks button {
-  min-height: 42px;
-  border-radius: 10px;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--cream);
-  background: linear-gradient(#4a4540, #24201c);
-  border: 1px solid rgba(217, 180, 91, 0.6);
+  min-height: 40px;
+  border-radius: calc(var(--r-sm) - 2px);
+  font-family: var(--display);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2);
 }
-.bj-decks button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
+.bj-decks button[aria-pressed="true"] { background: #4a3d2e; color: var(--text-1); box-shadow: var(--shadow-1), var(--inset-hi); }
 .bj-decks button:disabled { opacity: 0.4; }
 
 /* ----- insurance prompt ----- */
-.bj-ins-rows { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
+.bj-ins-rows { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0 0 var(--sp-3); }
 .bj-ins-rows:empty { display: none; }
 .bj-ins-rows button {
-  min-height: 42px;
-  padding: 0 12px;
-  border-radius: 10px;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 700;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid rgba(217, 180, 91, 0.45);
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--text-1);
+  background: var(--surface-2);
+  border: var(--hairline);
 }
-.bj-ins-rows button[aria-pressed="true"] { background: rgba(246, 226, 160, 0.2); border-color: var(--gold-hi); }
-.bj-ins-rows button::after { content: "No"; font-weight: 800; color: var(--cream-dim); }
+.bj-ins-rows button[aria-pressed="true"] { background: rgba(246, 226, 160, 0.14); border-color: var(--gold-hi); }
+.bj-ins-rows button::after { content: "No"; font-weight: var(--fw-semibold); color: var(--text-3); }
 .bj-ins-rows button[aria-pressed="true"]::after { content: "Insured"; color: var(--gold-hi); }
 .bj-ins-rows button.even[aria-pressed="true"]::after { content: "Even money"; }
 .bj-ins-rows button:disabled { opacity: 0.4; }
@@ -500,7 +519,7 @@
   .bj .tray { align-self: center; }
   .bj-felt { grid-template-rows: minmax(0, 0.8fr) auto minmax(0, 1.6fr); --bow: 34%; }
   .bj-ctl-row { grid-template-rows: 38px 52px; }
-  .bj-ctl-row .ctl { font-size: 9.5px; letter-spacing: 0.02em; padding: 0; }
+  .bj-ctl-row .ctl { padding: 0; }
   .bj-ctl-row .ctl.stand { font-size: 16px; letter-spacing: 0.08em; }
   .bj-ctl-row .roll { font-size: 21px; }
   .bj-ring { width: 44px; height: 44px; --chip: 27px; }
@@ -531,9 +550,6 @@
 /* ===================================================================
    Size tuning
    =================================================================== */
-@media (orientation: portrait) and (max-width: 410px) {
-  .bj-ctl-row .ctl { font-size: 11px; }
-}
 @media (orientation: portrait) and (max-height: 720px) {
   .bj-ctl-row { grid-template-rows: 38px 48px; }
   .bj-ring { width: 42px; height: 42px; --chip: 26px; }
@@ -555,19 +571,16 @@
   .bj-meta { min-height: 21px; }
   .bj-res { font-size: clamp(9px, calc(var(--cw, 44px) * 0.21), 15px); }
   .bj-ctl-row { grid-template-rows: 44px 60px; }
-  .bj-ctl-row .ctl { font-size: 13px; }
   .bj-ctl-row .ctl.stand { font-size: 23px; }
 }
 @media (orientation: portrait) and (min-width: 600px) and (min-height: 600px) {
   .bj { max-width: 720px; }
 }
 @media (orientation: landscape) and (min-width: 600px) and (min-height: 600px) {
-  .bj-ctl-row .ctl { font-size: 11px; }
   /* a tablet's rail is wide: the chips grow into it instead of floating small */
   .bj .tray { --tray-chip: clamp(36px, calc((var(--rail) - 40px) / 4.4), 52px); gap: 12px 8px; padding: 10px 8px; }
   .bj-ctl-row { grid-template-rows: 52px 68px; }
   .bj-ctl-row .roll { font-size: 26px; }
-  .bj-ctl-row .ctl.stand { font-size: 21px; }
   .bj-ctl-row .ctl.stand { font-size: 18px; }
 }
 
