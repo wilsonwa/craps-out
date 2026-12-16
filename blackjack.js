@@ -347,6 +347,7 @@
     var betting = st.phase === 'betting' || st.phase === 'done';
     dom.betRow.hidden = !betting;
     dom.playRow.hidden = betting;
+    if (dom.root) { if (betting) dom.root.removeAttribute('data-tray'); else dom.root.setAttribute('data-tray', 'off'); }
     var o = game.getOptions();
     var can = st.phase === 'player' && !ui.busy;
     dom.hit.disabled = !(can && o.hit);
