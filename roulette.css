@@ -89,11 +89,13 @@
   color: var(--text-2);
   overflow: hidden;
   text-align: right;
-  /* two short lines rather than one cut off mid-word on a phone */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  /* one clean line; the copy is short enough to fit a phone header */
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
 }
+/* a toast on the felt replaces the hint line instead of sitting over fragments of it */
+#g-roulette .roulette-felt:has(.toasts > *) .roulette-hint { visibility: hidden; }
 .roulette-hint[hidden] { display: none; }
 .roulette-nohist { font-size: var(--fs-2xs); font-weight: var(--fw-bold); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
 .roulette-ball-n {
@@ -357,8 +359,12 @@
   color: #fff;
   border: 1.5px solid rgba(255, 255, 255, 0.9);
   box-shadow: var(--shadow-3);
-  animation: rouletteFade 0.25s ease-out;
+  /* above the spinning wheel's spokes and hub, fully opaque */
+  z-index: 3;
+  /* pops in by scale only: it is never see-through, not even mid-animation */
+  animation: roulettePlaque 0.22s var(--ease-out);
 }
+@keyframes roulettePlaque { from { transform: translate(-50%, -50%) scale(0.7); } to { transform: translate(-50%, -50%) scale(1); } }
 .roulette-result[hidden] { display: none; }
 .roulette-result b { font-family: var(--display); font-size: clamp(24px, 9cqmin, 44px); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); line-height: 1; font-variant-numeric: tabular-nums; }
 .roulette-result span { font-size: 11px; font-weight: var(--fw-bold); letter-spacing: 0.14em; text-transform: uppercase; }
