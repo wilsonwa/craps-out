@@ -12,19 +12,21 @@
   position: relative;
   min-height: 0;
   min-width: 0;
-  margin: 4px;
-  padding: 7px 8px 8px;
-  border-radius: 16px;
+  margin: var(--sp-1);
+  padding: 7px var(--sp-2) var(--sp-2);
+  border-radius: var(--r-lg);
+  /* the cabinet's screen: the same deep navy as Video Poker (was a saturated royal blue) */
   background:
-    radial-gradient(90% 55% at 50% 0%, rgba(120, 160, 255, 0.22), transparent 70%),
-    radial-gradient(130% 90% at 50% 35%, #1b3ba6 0%, #0f2676 50%, #07134a 100%);
+    radial-gradient(90% 55% at 50% 0%, rgba(120, 160, 255, 0.16), transparent 70%),
+    radial-gradient(130% 90% at 50% 35%, #1a3690 0%, #10246a 50%, #081343 100%);
   box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.4),
-    inset 0 0 34px rgba(0, 0, 0, 0.6),
-    0 0 0 3px var(--gold-lo),
-    0 0 0 5px var(--rail-1),
-    0 0 0 7px var(--rail-2),
-    0 6px 14px rgba(0, 0, 0, 0.7);
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 0 28px rgba(0, 0, 0, 0.5),
+    0 0 0 2px var(--gold-lo),
+    0 0 0 4px var(--rail-1),
+    0 0 0 6px var(--rail-2),
+    var(--shadow-2);
+  font-family: var(--sans);
   display: grid;
   gap: 6px;
   grid-template-columns: minmax(0, 1fr);
@@ -37,19 +39,19 @@
 .ultimatex-bar { display: flex; align-items: center; gap: 8px; height: 22px; min-width: 0; }
 .ultimatex-title {
   flex: none;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
-  color: rgba(255, 226, 90, 0.8);
+  color: rgba(244, 214, 119, 0.75);
   white-space: nowrap;
 }
 .ultimatex-msg {
   flex: 1;
   min-width: 0;
   text-align: center;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
@@ -57,13 +59,14 @@
   font-variant-numeric: tabular-nums;
 }
 .ultimatex-msg.win {
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
+  font-family: var(--display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
-  color: #ffe25a;
-  text-shadow: 0 0 10px rgba(255, 210, 60, 0.6), 0 1px 0 #5a3a00;
-  animation: ultimatexWin 0.4s ease-out both;
+  color: #f4d677;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  animation: ultimatexWin 0.4s var(--ease-out) both;
 }
 @keyframes ultimatexWin { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
 .ultimatex-badge {
@@ -72,15 +75,15 @@
   align-items: baseline;
   gap: 4px;
   padding: 2px 8px 2px 7px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   transform: skewX(-9deg);
-  background: linear-gradient(#ff6a5c, #c4141f 60%, #8d0a13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 1px #ffd84a, 0 1px 4px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(#d4484c, #a5232b 60%, #7d141b);
+  box-shadow: var(--inset-hi), 0 0 0 1px rgba(244, 214, 119, 0.85), var(--shadow-1);
   line-height: 1;
   white-space: nowrap;
 }
-.ultimatex-badge b { font-size: 11px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
-.ultimatex-badge i { font-size: 8.5px; font-weight: 800; font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #ffe25a; }
+.ultimatex-badge b { font-size: var(--fs-xs); font-weight: var(--fw-heavy); letter-spacing: 0.03em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
+.ultimatex-badge i { font-size: 8.5px; font-weight: var(--fw-bold); font-style: normal; letter-spacing: var(--ls-caps); text-transform: uppercase; color: #f4d677; }
 
 /* ----- pay table and hands -----
    portrait: the pay table is a two-column strip over the hands, so the cards get the whole width;
@@ -104,11 +107,11 @@
   align-content: start;
   min-width: 0;
   padding: 2px;
-  background: rgba(2, 8, 34, 0.62);
-  border: 1.5px solid #e9bd3a;
+  background: rgba(2, 8, 34, 0.55);
+  border: 1px solid rgba(233, 196, 98, 0.75);
 }
-.ultimatex-side.left { border-radius: 9px 0 0 9px; border-right: 1px solid rgba(233, 189, 58, 0.45); }
-.ultimatex-side.right { border-radius: 0 9px 9px 0; border-left: 0; }
+.ultimatex-side.left { border-radius: var(--r-sm) 0 0 var(--r-sm); border-right: 1px solid rgba(233, 196, 98, 0.3); }
+.ultimatex-side.right { border-radius: 0 var(--r-sm) var(--r-sm) 0; border-left: 0; }
 .uxs-item {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) auto;
@@ -116,26 +119,27 @@
   gap: 5px;
   min-width: 0;
   padding: 0 5px 0 2px;
-  border-radius: 4px;
+  border-radius: calc(var(--r-sm) - 2px);
   line-height: 1;
 }
 .uxs-x {
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: 10.5px;
-  font-weight: 900;
+  font-weight: var(--fw-heavy);
   line-height: 14px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  color: #3a1a00;
-  background: linear-gradient(#fff3a6, #ffcf33 60%, #dd9c0c);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.5);
+  color: var(--on-accent);
+  background: var(--gold-grad);
+  box-shadow: var(--inset-hi), var(--shadow-1);
 }
-.uxs-x.big { color: #fff; background: linear-gradient(#ff8b7d, #d8202b 60%, #9b0d16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.5); }
+/* the big multipliers (8x and up) in the cabinet's red, toned down */
+.uxs-x.big { color: #fff; background: linear-gradient(#d4484c, #a5232b 60%, #7d141b); box-shadow: var(--inset-hi), var(--shadow-1); }
 .uxs-name {
   min-width: 0;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: #e6ecff;
@@ -143,23 +147,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.uxs-pay { font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffe25a; }
+.uxs-pay { font-size: 12px; font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums; color: #f4d677; }
 .uxs-note {
   align-self: center;
   padding: 0 5px;
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   text-align: right;
   color: rgba(230, 236, 255, 0.55);
   white-space: nowrap;
   overflow: hidden;
 }
-.uxs-item.made { background: #b3121c; }
+.uxs-item.made { background: #8e1d26; }
 .uxs-item.made .uxs-name, .uxs-item.made .uxs-pay { color: #fff; }
-.uxs-item.hit { background: #ffe25a; animation: ultimatexBlink 0.5s steps(2, jump-none) 4; }
-.uxs-item.hit .uxs-name, .uxs-item.hit .uxs-pay { color: #3a0b00; }
+.uxs-item.hit { background: #f4d677; animation: ultimatexBlink 0.5s steps(2, jump-none) 4; }
+.uxs-item.hit .uxs-name, .uxs-item.hit .uxs-pay { color: var(--on-accent); }
 @keyframes ultimatexBlink { 50% { opacity: 0.45; } }
 
 /* ----- the hands: the others above, the dealt one at the bottom ----- */
@@ -186,14 +190,14 @@
   min-width: 0;
   padding: var(--lane-pad, 4px);
   padding-top: 0;
-  border-radius: 9px;
-  background: rgba(1, 6, 30, 0.4);
-  box-shadow: inset 0 0 0 1px rgba(150, 178, 255, 0.17);
+  border-radius: var(--r-sm);
+  background: rgba(1, 6, 30, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(150, 178, 255, 0.14);
 }
 .ultimatex-main { padding-bottom: var(--lane-pad, 4px); }
 .ultimatex-mini.win, .ultimatex-main.win {
-  background: rgba(70, 52, 0, 0.5);
-  box-shadow: inset 0 0 0 1.5px #ffd84a, 0 0 10px rgba(255, 216, 74, 0.35);
+  background: rgba(70, 52, 0, 0.45);
+  box-shadow: inset 0 0 0 1.5px #f4d677;
 }
 /* once the hands are paid, the ones that lost step back */
 .ultimatex-felt.won .ultimatex-mini:not(.win) .uxm-cards,
@@ -216,25 +220,26 @@
 .uxm-mult {
   flex: none;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
+  font-family: var(--display);
   font-size: 10.5px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
+  font-weight: var(--fw-heavy);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
-  color: #3a1a00;
-  background: linear-gradient(#fff3a6, #ffcf33 60%, #dd9c0c);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.5);
+  color: var(--on-accent);
+  background: var(--gold-grad);
+  box-shadow: var(--inset-hi), var(--shadow-1);
 }
 .uxm-mult:empty { display: none; }
-.uxm-mult.big { color: #fff; background: linear-gradient(#ff8b7d, #d8202b 60%, #9b0d16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.5); }
-/* in play on this hand */
+.uxm-mult.big { color: #fff; background: linear-gradient(#d4484c, #a5232b 60%, #7d141b); box-shadow: var(--inset-hi), var(--shadow-1); }
+/* in play on this hand: white on the cabinet red, ringed in gold so it reads at a glance */
 .uxm-mult.live {
   padding: 2px 9px;
   font-size: 13px;
   color: #fff;
-  background: linear-gradient(#ff8b7d, #d8202b 60%, #9b0d16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 1.5px #ffe25a, 0 0 9px rgba(255, 110, 90, 0.75);
+  background: linear-gradient(#d4484c, #a5232b 60%, #7d141b);
+  box-shadow: var(--inset-hi), 0 0 0 1.5px #f4d677, var(--shadow-1);
 }
 .ultimatex-minis[data-cols="2"] .uxm-mult, .ultimatex-minis[data-cols="3"] .uxm-mult { padding: 1px 5px; font-size: 9.5px; letter-spacing: 0; }
 .ultimatex-minis[data-cols="2"] .uxm-mult.live, .ultimatex-minis[data-cols="3"] .uxm-mult.live { padding: 1px 7px; font-size: 11.5px; }
@@ -248,12 +253,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: right;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #ffe25a;
+  color: #f4d677;
 }
-.uxm-win { flex: none; font-size: 1.15em; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
+.uxm-win { flex: none; font-size: 1.15em; font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums; color: #fff; }
 .uxm-cards { display: flex; justify-content: center; gap: var(--cgap, 6px); }
 .ultimatex-minis[data-cols="2"] .uxm-cards { gap: var(--mgap, 2px); }
 .ultimatex-minis[data-cols="3"] .uxm-cards { gap: 0; }
@@ -272,8 +277,9 @@
   background: linear-gradient(160deg, #ffffff, #f1ecdd);
   color: #17120d;
   border: 0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.2);
   overflow: hidden;
+  font-family: var(--display);
   font-style: normal;
   -webkit-tap-highlight-color: transparent;
 }
@@ -292,21 +298,21 @@ button.ultimatex-card:disabled { cursor: default; }
   padding: 0 calc(var(--cw, 64px) * 0.04);
   border-radius: 3px;
   font-size: calc(var(--cw, 64px) * 0.15);
-  font-weight: 900;
+  font-weight: var(--fw-heavy);
   line-height: 1.3;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--ls-caps);
   text-decoration: none;
   color: #fff;
-  background: #2450b8;
+  background: #2a4a9e;
 }
-.ultimatex-card.wild { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 0 0 2px #2f63e0; }
+.ultimatex-card.wild { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #3a62c4; }
 .ultimatex-card.back {
   background:
     radial-gradient(circle at 50% 50%, rgba(246, 226, 160, 0.9) 0 11%, transparent 12%),
     repeating-linear-gradient(45deg, #8f1212 0 5px, #b01a1a 5px 10px);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 0 0 3px #fbf6e8, inset 0 0 0 4px rgba(0, 0, 0, 0.35);
 }
-.ultimatex-card.in { animation: ultimatexDeal 0.28s cubic-bezier(0.2, 0.7, 0.3, 1) both; animation-delay: var(--d, 0s); }
+.ultimatex-card.in { animation: ultimatexDeal 0.28s var(--ease-out) both; animation-delay: var(--d, 0s); }
 @keyframes ultimatexDeal { from { transform: rotateY(90deg) scale(0.9); opacity: 0.2; } to { transform: none; opacity: 1; } }
 
 /* the other hands' cards take their size from --mw */
@@ -325,7 +331,7 @@ button.ultimatex-card:disabled { cursor: default; }
 /* ten hands: each hand fanned, as on the Ten Play machines */
 .ultimatex-minis[data-cols="3"] .ultimatex-card + .ultimatex-card { margin-left: var(--fan, -9px); }
 .ultimatex-minis[data-cols="3"] .ultimatex-card { box-shadow: -1px 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.22); }
-.ultimatex-minis[data-cols="3"] .ultimatex-card.wild, .ultimatex-minis[data-cols="2"] .ultimatex-card.wild { box-shadow: -1px 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px #2f63e0; }
+.ultimatex-minis[data-cols="3"] .ultimatex-card.wild, .ultimatex-minis[data-cols="2"] .ultimatex-card.wild { box-shadow: -1px 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px #3a62c4; }
 
 /* HELD: the classic tag at the foot of the card */
 .ultimatex-held {
@@ -334,37 +340,43 @@ button.ultimatex-card:disabled { cursor: default; }
   left: 50%;
   transform: translate(-50%, -62%);
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
+  font-family: var(--sans);
   font-size: clamp(10px, calc(var(--cw, 64px) * 0.17), 16px);
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: #3a0b00;
-  background: #ffe25a;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-caps);
+  color: var(--on-accent);
+  background: var(--gold-grad);
+  box-shadow: var(--shadow-1);
   opacity: 0;
   pointer-events: none;
   z-index: 2;
 }
 .ultimatex-slot.held .ultimatex-held { opacity: 1; }
-.ultimatex-slot.held .ultimatex-card { box-shadow: 0 0 0 3px #ffe25a, 0 3px 8px rgba(0, 0, 0, 0.75); }
+.ultimatex-slot.held .ultimatex-card { box-shadow: 0 0 0 3px var(--gold-hi), var(--shadow-2); }
 
 .ultimatex-hold {
   width: 100%;
   height: var(--holdh, 46px);
   padding: 0;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
+  border-radius: var(--r-md);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
-  color: var(--cream);
-  background: linear-gradient(#45403a, #1d1a17);
-  border: 1px solid rgba(217, 180, 91, 0.6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.6);
+  color: var(--text-1);
+  background: linear-gradient(var(--surface-3), var(--surface-2));
+  border: var(--hairline-gold);
+  box-shadow: var(--inset-hi), var(--shadow-1);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-1) var(--ease-out);
 }
-.ultimatex-hold[aria-pressed="true"] { color: #3a0b00; background: linear-gradient(#fff3a6, #ffd23a 55%, #d19a10); border-color: #fff3c0; }
-.ultimatex-hold:disabled { opacity: 0.38; }
-.ultimatex-hold:not(:disabled):active { transform: translateY(1px); }
+.ultimatex-hold[aria-pressed="true"] { color: var(--on-accent); background: var(--gold-grad); border-color: rgba(246, 226, 160, 0.9); }
+.ultimatex-hold:disabled { opacity: 0.4; cursor: default; }
+.ultimatex-hold:not(:disabled):active { transform: scale(var(--press-scale)); }
+.ultimatex-hold:focus { outline: none; }
+.ultimatex-hold:focus-visible, button.ultimatex-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* ----- the button panel: settings in a row, then Max Bet beside Deal/Draw ----- */
 .ultimatex-controls {
@@ -374,60 +386,66 @@ button.ultimatex-card:disabled { cursor: default; }
   gap: 6px;
   min-width: 0;
 }
+/* the setting buttons: one family with the shell's .ctl (caption over a big value) */
 .ultimatex-mb {
   flex-direction: column;
   gap: 2px;
   padding: 0 2px 1px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   letter-spacing: 0;
   line-height: 1;
-  background: linear-gradient(#4a453f, #25211d 55%, #171411);
-  border: 1px solid rgba(217, 180, 91, 0.6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(var(--surface-3), var(--surface-2));
+  border: var(--hairline-gold);
+  box-shadow: var(--inset-hi), var(--shadow-1);
 }
-.uxb-cap { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); white-space: nowrap; }
-.uxb-val { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; text-transform: none; }
-.uxb-pips { display: flex; gap: 4px; margin-top: 1px; }
-.uxb-pips i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
-.uxb-pips i.on { background: #ffd84a; box-shadow: 0 0 4px rgba(255, 216, 74, 0.9); }
+.uxb-cap { font-size: var(--fs-2xs); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: var(--ls-caps); color: var(--gold); white-space: nowrap; }
+.uxb-val { font-family: var(--display); font-size: 21px; font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums; color: var(--text-1); white-space: nowrap; text-transform: none; }
+.uxb-pips { display: flex; gap: var(--sp-1); margin-top: 1px; }
+.uxb-pips i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.uxb-pips i.on { background: var(--gold-hi); }
+/* the coin value is the lit one, like a picked coin on Video Poker */
 .ultimatex-denom {
-  background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16);
-  border-color: #fff3c0;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 0 0 2px #6b4a0c, 0 2px 4px rgba(0, 0, 0, 0.6);
+  background: var(--gold-grad);
+  border-color: rgba(246, 226, 160, 0.9);
+  box-shadow: var(--inset-hi), var(--shadow-1);
 }
-.ultimatex-denom .uxb-cap { color: #5a3a00; }
-.ultimatex-denom .uxb-val { font-size: 24px; color: #2a1800; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
-.ultimatex-game { background: linear-gradient(#4f7df0, #2147b8 55%, #142f86); border-color: #b9ccff; }
-.ultimatex-game .uxb-cap { color: #d6e1ff; }
+.ultimatex-denom .uxb-cap { color: rgba(29, 20, 6, 0.72); }
+.ultimatex-denom .uxb-val { font-size: 24px; color: var(--on-accent); }
+/* Game keeps the cabinet's blue, in the screen's navy rather than electric blue */
+.ultimatex-game { background: linear-gradient(#2d4fa8, #1c3784 55%, #142a68); border-color: rgba(185, 204, 255, 0.55); }
+.ultimatex-game .uxb-cap { color: #cdd9ff; }
 .ultimatex-game .uxb-val { font-size: 16px; letter-spacing: 0.02em; text-transform: uppercase; }
-.ultimatex-max { background: linear-gradient(#ff8b7d, #d8202b 55%, #990d16); border-color: #ffc2ba; }
-.ultimatex-max .uxb-cap, .ultimatex-max .uxb-val { font-size: 17px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
-.ultimatex-deal { grid-column: span 3; font-size: 27px; letter-spacing: 0.2em; border-radius: 14px; }
-.ultimatex-controls button:disabled { opacity: 0.5; cursor: default; }
+/* Max Bet keeps the cabinet's red, toned down to the table's crimson */
+.ultimatex-max { background: linear-gradient(#c43c42, #9c2229 55%, #7a141b); border-color: rgba(255, 194, 186, 0.6); }
+.ultimatex-max .uxb-cap, .ultimatex-max .uxb-val { font-family: var(--sans); font-size: 17px; font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; color: #fff; }
+.ultimatex-deal { grid-column: span 3; font-size: 27px; letter-spacing: 0.16em; border-radius: var(--r-md); }
+.ultimatex-controls button:disabled { opacity: 0.4; cursor: default; }
 .ultimatex-controls button:disabled:active { transform: none; filter: none; }
 
 /* ----- menu pieces ----- */
-.ultimatex-seg { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.ultimatex-seg { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0 0 var(--sp-2); }
 .ultimatex-seg button {
   flex: 1;
   min-width: 56px;
-  min-height: 40px;
+  min-height: var(--tap);
   padding: 0 10px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--cream);
-  background: linear-gradient(#4a4540, #24201c);
-  border: 1px solid rgba(217, 180, 91, 0.6);
+  border-radius: var(--r-sm);
+  font-family: var(--sans);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-1);
+  background: var(--surface-2);
+  border: var(--hairline-gold);
+  box-shadow: var(--inset-hi);
 }
-.ultimatex-seg button[aria-pressed="true"] { background: linear-gradient(#fff0b0, #f2c34a 50%, #c48a16); color: #2a1800; box-shadow: 0 0 0 2px #6b4a0c; }
-.ultimatex-seg button:disabled { opacity: 0.45; }
-.ultimatex-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+.ultimatex-seg button[aria-pressed="true"] { background: var(--gold-grad); color: var(--on-accent); border-color: rgba(246, 226, 160, 0.9); }
+.ultimatex-seg button:disabled { opacity: 0.4; }
+.ultimatex-opt { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-1); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .ultimatex-opt .ultimatex-seg { flex: 1; max-width: 270px; margin: 0; }
 .ultimatex-stats { margin: 8px 0; }
 .ultimatex-stats th { width: 42%; }
-.ultimatex-reset { width: 100%; min-height: 40px; }
-.ultimatex-pays-h { margin: 10px 0 4px; font-size: 13px; font-weight: 800; color: var(--gold-hi); }
+.ultimatex-reset { width: 100%; min-height: var(--tap); }
+.ultimatex-pays-h { margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-sm); font-weight: var(--fw-bold); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--gold-hi); }
 .ultimatex-mtable th, .ultimatex-mtable td { padding: 3px 4px; }
 .ultimatex-mtable th { width: auto; }
 .ultimatex-mtable .n { text-align: right; width: 13%; font-variant-numeric: tabular-nums; }
@@ -482,9 +500,9 @@ button.ultimatex-card:disabled { cursor: default; }
     grid-template-areas: "name name" "x pay";
     gap: 0 4px;
     padding: 0 4px 0 4px;
-    border-radius: 7px;
-    border: 1.5px solid #e9bd3a;
-    background: rgba(2, 8, 34, 0.66);
+    border-radius: var(--r-sm);
+    border: 1px solid rgba(233, 196, 98, 0.75);
+    background: rgba(2, 8, 34, 0.6);
     overflow: hidden;
   }
   .ultimatex-side.right .uxs-item { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "pay x"; }
@@ -497,14 +515,14 @@ button.ultimatex-card:disabled { cursor: default; }
     text-align: center;
     white-space: normal;
     color: #fff;
-    background: #1c3ea6;
+    background: #22397f;
   }
   .uxs-pay { grid-area: pay; font-size: 15px; text-align: center; }
   .uxs-x { grid-area: x; min-width: 30px; height: 17px; padding: 0 5px; font-size: 12px; line-height: 17px; }
   .uxs-note { display: none; }
-  .uxs-item.made { background: #b3121c; border-color: #fff; }
-  .uxs-item.made .uxs-name { background: #7d0a12; }
-  .uxs-item.hit .uxs-name { background: #c99a10; color: #2a1800; }
+  .uxs-item.made { background: #8e1d26; border-color: rgba(255, 255, 255, 0.85); }
+  .uxs-item.made .uxs-name { background: #6a141b; }
+  .uxs-item.hit .uxs-name { background: #c9a246; color: var(--on-accent); }
 }
 @media (orientation: landscape) and (max-height: 479px) {
   .ultimatex-bar { height: 18px; }
