@@ -340,11 +340,12 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 14px;
-  background: linear-gradient(#1b130d, #0c0806);
-  border: 1px solid rgba(217, 180, 91, 0.35);
+  gap: var(--sp-2);
+  padding: 5px var(--sp-2);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-0));
+  border: var(--hairline-gold);
+  box-shadow: var(--inset-hi), var(--shadow-1);
 }
 .dome {
   position: relative;
@@ -353,22 +354,22 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   align-items: center;
   justify-content: center;
   padding: 7px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background:
     radial-gradient(120% 90% at 50% 15%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 38%, transparent 60%),
     radial-gradient(100% 100% at 50% 60%, #1f5d3a 0%, #0b2a19 70%, #06170d 100%);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.18),
     inset 0 -8px 16px rgba(0, 0, 0, 0.55),
-    0 0 0 2px #6b5021,
-    0 0 0 3px #2a1d0b,
+    0 0 0 2px var(--gold-lo),
+    0 0 0 3px var(--rail-2),
     0 3px 8px rgba(0, 0, 0, 0.6);
 }
 .dome::after {
   content: "";
   position: absolute;
   left: 18%; right: 18%; top: 4px; height: 30%;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
@@ -442,25 +443,26 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   line-height: 1;
 }
 .total {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 30px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tight);
   color: var(--gold-hi);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
   font-variant-numeric: tabular-nums;
 }
 .caption {
-  margin-top: 3px;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
-  color: var(--cream-dim);
+  color: var(--text-2);
   white-space: nowrap;
 }
 .caption.good { color: var(--win); }
 .caption.bad { color: var(--lose); }
-.caption.point { color: #ffd76a; }
+.caption.point { color: var(--gold-hi); }
 
 .strip {
   list-style: none;
@@ -479,11 +481,12 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   flex: 0 0 auto;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   display: grid;
   place-items: center;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
   color: #fff;
   background: #3b3f55;
   border: 1.5px solid #8b90b8;
@@ -519,8 +522,14 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   position: relative;
   min-height: 0;
   min-width: 0;
+  /* one printed-line weight and colour for every spot on the felt */
+  --felt-line-w: 1.5px;
+  --felt-line: var(--line);
+  --felt-line-dim: rgba(232, 199, 112, 0.4);
+  --felt-red: #ff6f61;       /* printed red: Big 6/8, Any 7, Any Craps */
+  --felt-yellow: #ffd76a;    /* printed yellow: Horn, active counters */
   padding: 7px;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background:
     radial-gradient(130% 85% at 50% 38%, var(--felt-1) 0%, var(--felt-2) 52%, var(--felt-3) 100%);
   box-shadow:
@@ -598,8 +607,8 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   position: relative;
   min-width: 0;
   min-height: 0;
-  border: 1.5px solid var(--line);
-  border-radius: 7px;
+  border: var(--felt-line-w) solid var(--felt-line);
+  border-radius: var(--r-sm);
   background: rgba(0, 0, 0, 0.06);
   color: var(--cream);
   display: flex;
@@ -609,39 +618,48 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   text-align: center;
   line-height: 1.05;
   overflow: hidden;
-  transition: background-color 0.15s, opacity 0.2s;
+  transition: background-color var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
 }
 .spot:active:not(.dim) { background-color: rgba(255, 235, 170, 0.12); }
+/* small printed labels (LAY, PLACE, PUT, DON'T PASS BAR): system sans */
 .lbl {
-  font-weight: 800;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-family: var(--sans);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--cream);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
 }
+/* printed legends (PASS LINE, COME, FIELD): the only serif on the felt */
 .lbl.big {
   font-family: var(--serif);
+  font-weight: var(--fw-bold);
   font-size: 19px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: var(--gold-hi);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
 }
+/* payout small print (1:2, 9:5, 30 to 1) */
 .pay {
   margin-top: 2px;
+  font-family: var(--sans);
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
   color: var(--gold-hi);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  opacity: 0.92;
 }
 .sub {
   margin-top: 2px;
+  font-family: var(--sans);
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--gold-hi);
+  font-variant-numeric: tabular-nums;
 }
 .spot.dim > .lbl,
 .spot.dim > .pay,
@@ -651,7 +669,7 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
 .spot.dim > .all-count,
 .spot.dim > .field-top,
 .spot.dim > .dice-pair { opacity: 0.38; }
-.spot.dim { border-color: rgba(232, 199, 112, 0.4); background: rgba(0, 0, 0, 0.14); }
+.spot.dim { border-color: var(--felt-line-dim); background: rgba(0, 0, 0, 0.14); }
 
 /* chip slot inside a spot */
 .cs {
@@ -674,19 +692,20 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
   width: 15px; height: 15px;
   border-radius: 50%;
   display: grid; place-items: center;
-  font-size: 8.5px; font-weight: 800;
-  color: var(--cream-dim);
-  border: 1px solid rgba(232, 199, 112, 0.55);
+  font-size: 8.5px; font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  border: 1px solid var(--felt-line-dim);
   background: rgba(0, 0, 0, 0.2);
 }
 .pips b.hit {
-  color: #1a1200;
+  color: var(--on-accent);
   background: radial-gradient(circle at 40% 35%, #fff6c8, #f2c94c 70%);
   border-color: #fff3b8;
   box-shadow: 0 0 6px rgba(255, 215, 100, 0.8);
 }
-.all-count { font-size: 9px; font-weight: 800; color: var(--cream-dim); white-space: nowrap; }
-.all-count.active { color: #ffd76a; }
+.all-count { font-size: 9px; font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.all-count.active { color: var(--felt-yellow); }
 .bonus-spot { flex-wrap: wrap; align-content: center; row-gap: 2px; column-gap: 6px; }
 .bonus-spot .lbl { flex: 0 0 auto; order: 0; }
 .bonus-spot .pay { order: 1; }
@@ -720,16 +739,15 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
 .box.lane2 .buy .lrow { gap: 1px; }
 .box.lane2 .buy .lrow .chip { --cs: 20px; }
 .box.lane2 .buy .lane { flex: 0 0 100%; }
-.box .spot { border-radius: 6px; }
+.box .spot { border-radius: var(--r-xs); }
 .box .lay { background: rgba(0, 0, 0, 0.16); }
-.box .lay .lbl, .box .place .lbl { font-size: 9.5px; letter-spacing: 0.1em; }
+.box .lay .lbl, .box .place .lbl { font-size: 9.5px; letter-spacing: var(--ls-caps); }
 .box .lay .pay, .box .place .pay { font-size: 10px; margin-top: 1px; }
 .box .lay .cs, .box .place .cs { right: 2px; }
 /* Buy area: three stacked lanes that never overlap —
    [travelled come / don't-come chips] [digit + puck] [Buy x:y label + buy chip] */
 .box .buy {
   background: rgba(0, 0, 0, 0.1);
-  border-width: 2px;
   justify-content: center;
   gap: 2px;
   padding: 2px 1px;
@@ -741,18 +759,19 @@ button:focus, [tabindex]:focus, input:focus { outline: none; }
 .box .buy .drow { display: flex; align-items: center; justify-content: center; gap: 3px; flex: 0 1 auto; min-height: 0; }
 .box .buy .num {
   font-family: var(--serif);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: var(--num);
   line-height: 1;
   color: var(--gold-hi);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
 }
 .box .buy .lrow { display: flex; align-items: center; justify-content: center; gap: 2px; flex: 0 0 auto; }
-.box .buy .pay { margin: 0; font-size: 8.5px; letter-spacing: 0.04em; line-height: 1.1; }
+.box .buy .pay { margin: 0; font-size: 8.5px; letter-spacing: 0.02em; line-height: 1.1; color: var(--cream); }
 .box .buy.has-bet .pay { text-align: left; }
 .box .buy.has-bet .pay span { display: block; }
 .box .buy .lrow .cs { position: static; transform: none; }
-.box .buy.is-point { border-color: #fff4c4; box-shadow: inset 0 0 12px rgba(255, 232, 150, 0.35); }
+.box .buy.is-point { border-color: var(--gold-hi); box-shadow: inset 0 0 12px rgba(246, 226, 160, 0.32); }
 .box .chip { --cs: var(--box-chip); }
 .spot.dim .drow .num, .spot.dim .lrow .pay { opacity: 0.38; }
 /* spots holding a bet: slide the labels left so the chip never hides the payout */
@@ -788,7 +807,7 @@ html.crapless .numbers { grid-template-columns: repeat(10, minmax(0, 1fr)); gap:
 html.crapless .box { --num: 21px; --lane-chip: 19px; --box-chip: 19px; gap: 2px; }
 html.crapless .box.lane1 { --num: 19px; }
 html.crapless .box.lane2 { --num: 17px; }
-html.crapless .box .spot { border-radius: 5px; }
+html.crapless .box .spot { border-radius: var(--r-xs); }
 html.crapless .box .lay .lbl, html.crapless .box .place .lbl { font-size: 8px; letter-spacing: 0.02em; }
 html.crapless .box .lay .pay, html.crapless .box .place .pay { font-size: 9px; letter-spacing: 0; }
 html.crapless .box .buy { padding: 2px 0; gap: 1px; }
@@ -827,8 +846,9 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
   border-radius: 50%;
   display: grid;
   place-items: center;
+  font-family: var(--sans);
   font-size: 8.5px;
-  font-weight: 900;
+  font-weight: var(--fw-heavy);
   letter-spacing: 0.04em;
   pointer-events: none;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 -2px 3px rgba(0, 0, 0, 0.25);
@@ -857,14 +877,15 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
 .fnums b {
   font-family: var(--serif);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: lining-nums;
   color: var(--cream);
 }
 .fnums b.ring {
   display: grid;
   place-items: center;
   width: 23px; height: 23px;
-  border: 1.5px solid var(--gold-hi);
+  border: var(--felt-line-w) solid var(--gold-hi);
   border-radius: 50%;
   color: var(--gold-hi);
   font-size: 13px;
@@ -877,14 +898,14 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
 .sub-cs { position: absolute; right: 34px; top: 50%; transform: translateY(-50%); z-index: 3; }
 .big6, .big8 { flex-direction: row; gap: 4px; padding-right: 24px; }
 .big6 .pay, .big8 .pay { margin: 0; font-size: 8px; writing-mode: horizontal-tb; max-width: 30px; white-space: normal; line-height: 1.1; text-align: left; }
-.big-num { font-family: var(--serif); font-size: 22px; color: #ff6b5e; text-shadow: 0 1px 0 #000; letter-spacing: 0; }
+.big-num { font-family: var(--serif); font-weight: var(--fw-bold); font-size: 22px; color: var(--felt-red); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); letter-spacing: 0; font-variant-numeric: lining-nums; }
 .big6 .cs, .big8 .cs { right: 2px; }
 .big6 .chip, .big8 .chip { --cs: 22px; }
 
 /* ----- pass row ----- */
 .pass-row { grid-template-columns: minmax(40px, 0.5fr) minmax(0, 2.5fr) minmax(48px, 0.75fr); }
 .pass .lbl.big { font-size: 20px; }
-.pass { border-width: 2px; }
+.pass { background: rgba(0, 0, 0, 0.04); }
 .put .lbl { font-size: 10px; }
 .put .cs, .pass-odds .cs { right: 50%; transform: translate(50%, -50%); }
 .put.has-bet .lbl, .pass-odds.has-bet .lbl, .pass-odds.has-bet .pay { opacity: 0.25; }
@@ -899,8 +920,8 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
   min-height: 0;
   min-width: 0;
   padding: 3px;
-  border-radius: 9px;
-  border: 1.5px solid var(--line);
+  border-radius: var(--r-sm);
+  border: var(--felt-line-w) solid var(--felt-line);
   background: rgba(0, 0, 0, 0.18);
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(38px, 1fr));
@@ -922,12 +943,14 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
       "ac ac";
   }
 }
-.prop { border-width: 1px; border-radius: 6px; padding: 2px; background: rgba(0, 0, 0, 0.15); }
-.prop .lbl { font-size: 9.5px; letter-spacing: 0.05em; }
+/* props sit inside the 8px props panel with 3px padding: 5px corners (concentric) */
+.prop { border-radius: calc(var(--r-sm) - 3px); padding: 2px; background: rgba(0, 0, 0, 0.15); }
+.prop .lbl { font-size: 9.5px; letter-spacing: 0.04em; }
 .prop .pay { font-size: 9px; margin-top: 1px; }
-.prop.p-a7 .lbl { color: #ff7a6e; font-size: 12px; }
-.prop.p-ac .lbl { color: #ff7a6e; }
-.prop.p-hn .lbl { color: #ffd76a; font-size: 11px; }
+.prop.p-a7 .lbl { color: var(--felt-red); font-size: 12px; }
+.prop.p-ac .lbl { color: var(--felt-red); }
+.prop.p-hn .lbl { color: var(--felt-yellow); font-size: 11px; }
+
 .prop .cs { right: 2px; }
 .prop .chip { --cs: 23px; }
 .dice-pair { display: flex; gap: 2px; margin-bottom: 1px; }
