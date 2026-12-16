@@ -229,28 +229,52 @@ async function route(request, env) {
   return err(request, 404, 'not found');
 }
 
-// Creates the table the first time this isolate sees a given database.
-// A failed attempt is forgotten so the next request tries again.
-const schemaReady = new WeakMap();
-function ensureSchema(db) {
-  let p = schemaReady.get(db);
-  if (!p) {
-    p = db.prepare(SQL.createTable).run();
-    schemaReady.set(db, p);
-    p.catch(() => schemaReady.delete(db));
-  }
-  return p;
+// The table is created lazily: only when a query reports it missing (a brand
+// new database). Running CREATE TABLE on every cold isolate, as an earlier
+// version did, made roughly one request in three fail with a 500 whenever
+// D1 was busy with a schema statement; the happy path now does no DDL at all.
+async function createTable(db) {
+  await db.prepare(SQL.createTable).run();
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Errors worth one more try: a missing table (create it) or a transient D1
+// failure (overload, dropped connection, timeout). Never retried for PUT:
+// a repeat of a write that actually landed would look like a conflict.
+function classify(e) {
+  const msg = String((e && e.message) || e);
+  if (/no such table/i.test(msg)) return 'schema';
+  if (/D1_ERROR|overloaded|network|connection|timed? ?out|reset|unavailable|temporar|internal error/i.test(msg)) return 'transient';
+  return null;
 }
 
 export default {
   async fetch(request, env) {
-    try {
-      if (request.method !== 'OPTIONS') await ensureSchema(env.DB);
-      return await route(request, env);
-    } catch (e) {
-      if (e instanceof HttpError) return err(request, e.status, e.message);
-      console.error(e && e.stack ? e.stack : e);
-      return err(request, 500, 'server error');
+    // PUT is never retried (a repeat of a write that landed would look like a
+    // conflict). A POST body (tiny: {} or {code}) is kept so a retry can resend it.
+    const len = Number(request.headers.get('Content-Length'));
+    const keepBody = request.method === 'POST' && len >= 0 && len <= 4096;
+    const canRetry = request.method !== 'PUT' && (request.method !== 'POST' || keepBody);
+    const body = keepBody ? await request.clone().arrayBuffer() : null;
+    const make = () => (body === null ? request : new Request(request, { body: body.slice(0) }));
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await route(attempt === 0 ? request : make(), env);
+      } catch (e) {
+        if (e instanceof HttpError) return err(request, e.status, e.message);
+        const kind = classify(e);
+        console.error('attempt ' + attempt + ' failed (' + (kind || 'other') + '): ' + (e && e.stack ? e.stack : e));
+        if (kind === 'schema' && attempt < 2) {
+          try { await createTable(env.DB); } catch (e2) { console.error('create table failed: ' + e2); }
+          continue;
+        }
+        if (kind === 'transient' && canRetry && attempt < 2) {
+          await sleep(80 * (attempt + 1));
+          continue;
+        }
+        return err(request, 500, 'server error');
+      }
     }
   },
 };

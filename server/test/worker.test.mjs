@@ -441,27 +441,52 @@ function suite(name, makeDb) {
     describe('routing', () => {
       beforeEach(reset);
 
-      it('creates the table on first use, once per database, and works on a fresh database', async () => {
-        const p = await newPlayer(); // fresh DB: table did not exist before this request
+      it('does no DDL on the happy path (the table is only created when a query says it is missing)', async () => {
+        const p = await newPlayer();
         await call(env, 'PUT', '/v1/saves/' + p.id, { body: { save: { a: 1 } } });
         await call(env, 'GET', '/v1/saves/' + p.id);
-        if ('schemaRuns' in env.DB) assert.equal(env.DB.schemaRuns, 1);
+        if ('schemaRuns' in env.DB) assert.equal(env.DB.schemaRuns, 0);
       });
 
-      it('retries table creation after a failure', async () => {
+      it('creates the table and carries on when a query reports "no such table"', async () => {
         const real = env.DB;
-        let fail = true;
+        let made = false, created = 0;
         env.DB = {
           prepare(sql) {
-            if (sql === SQL.createTable && fail) { fail = false; return { run: async () => { throw new Error('D1 down'); } }; }
-            return real.prepare(sql);
+            if (sql === SQL.createTable) return { run: async () => { made = true; created++; return { meta: { changes: 0 } }; } };
+            const h = real.prepare(sql);
+            if (made) return h;
+            const boom = async () => { throw new Error('D1_ERROR: no such table: players'); };
+            return { bind: () => ({ first: boom, run: boom }), first: boom, run: boom };
           },
         };
         const orig = console.error; console.error = () => {};
         try {
-          assert.equal((await call(env, 'POST', '/v1/players')).status, 500);
+          assert.equal((await call(env, 'POST', '/v1/players')).status, 201);
         } finally { console.error = orig; }
-        assert.equal((await call(env, 'POST', '/v1/players')).status, 201);
+        assert.equal(created, 1);
+      });
+
+      it('retries a transient D1 failure once (reads and creates), but never a PUT', async () => {
+        const real = env.DB;
+        const p = await newPlayer();
+        let fails = 1;
+        const flaky = {
+          prepare(sql) {
+            const h = real.prepare(sql);
+            const wrap = (fn) => async (...a) => { if (fails > 0) { fails--; throw new Error('D1_ERROR: Network connection lost'); } return fn(...a); };
+            return { bind: (...args) => { const b = h.bind(...args); return { first: wrap(() => b.first()), run: wrap(() => b.run()) }; } };
+          },
+        };
+        const orig = console.error; console.error = () => {};
+        try {
+          env.DB = flaky;
+          assert.equal((await call(env, 'POST', '/v1/players')).status, 201);   // failed once, retried, fine
+          fails = 1;
+          assert.equal((await call(env, 'PUT', '/v1/saves/' + p.id, { body: { save: { a: 1 } } })).status, 500);   // not retried
+          fails = 3;
+          assert.equal((await call(env, 'POST', '/v1/players')).status, 500);   // gives up after two retries
+        } finally { console.error = orig; env.DB = real; }
       });
 
       it('OPTIONS does not touch the database', async () => {
