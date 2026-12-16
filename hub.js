@@ -23,16 +23,39 @@
     return e;
   }
 
+  // Picker icons: 24px line drawings (stroke = currentColor), drawn in a gold tile.
+  var ICONS = {
+    // two dice
+    craps: '<rect x="3" y="10" width="11" height="11" rx="2.5"/><path d="M10 10V5.5A2.5 2.5 0 0 1 12.5 3h6A2.5 2.5 0 0 1 21 5.5v6a2.5 2.5 0 0 1-2.5 2.5H14"/><circle cx="6.2" cy="13.2" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor" stroke="none"/><circle cx="10.8" cy="17.8" r="1" fill="currentColor" stroke="none"/><circle cx="14" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10" r="1" fill="currentColor" stroke="none"/>',
+    // an ace over a second card
+    bj: '<rect x="8.5" y="3" width="11" height="15" rx="2" transform="rotate(12 14 10.5)"/><rect x="4" y="5.5" width="11" height="15" rx="2" fill="currentColor" fill-opacity=".14"/><path d="M7.2 16.5 9.5 9.6l2.3 6.9M8 14.3h3"/>',
+    // wheel
+    roulette: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.5 15.5l2.9 2.9M18.4 5.6l-2.9 2.9M8.5 15.5l-2.9 2.9"/>',
+    // two cards side by side, P / B
+    baccarat: '<rect x="2.5" y="5" width="9" height="14" rx="1.8"/><rect x="12.5" y="5" width="9" height="14" rx="1.8"/><path d="M5.5 15V9h1.8a1.6 1.6 0 0 1 0 3.2H5.5M15.5 15V9h1.7a1.4 1.4 0 0 1 0 2.8h-1.7m0 0h2a1.6 1.6 0 0 1 0 3.2h-2"/>',
+    // a player with cards
+    holdem: '<circle cx="8" cy="7.5" r="3"/><path d="M2.5 19.5a5.5 5.5 0 0 1 11 0"/><rect x="14" y="8" width="6.5" height="9" rx="1.4" transform="rotate(10 17.2 12.5)"/><rect x="12.8" y="9" width="6.5" height="9" rx="1.4" fill="currentColor" fill-opacity=".14"/>',
+    // chips stacked beside a card
+    uth: '<ellipse cx="8" cy="17.5" rx="5.5" ry="2.2"/><path d="M2.5 17.5v-3c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2v3M2.5 14.5v-3c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2v3"/><ellipse cx="8" cy="11.5" rx="5.5" ry="2.2"/><rect x="14.5" y="4" width="7" height="10" rx="1.5"/><path d="M18 6.8v4.4M15.8 9h4.4"/>',
+    // a machine screen
+    vpoker: '<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M6.5 7v5M9.75 7v5M13 7v5M16.25 7v5M8 20h8M12 16v4"/>',
+    // stacked hands with an X
+    ultimatex: '<rect x="3" y="11" width="13" height="9" rx="1.8"/><path d="M5.5 8V7.8A1.8 1.8 0 0 1 7.3 6h9.9A1.8 1.8 0 0 1 19 7.8v7.7M8 3h11.2A1.8 1.8 0 0 1 21 4.8v7.7"/><path d="m7.2 13.3 4.6 4.4m0-4.4-4.6 4.4"/>',
+  };
+  function iconSvg(id) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[id] || '') + '</svg>';
+  }
+
   // The order here is the order in the picker.
   var GAMES = [
-    { id: 'craps', name: 'Craps', icon: '\uD83C\uDFB2', blurb: 'Pass line, odds and place bets. Standard or crapless table.', builtin: true },
-    { id: 'bj', name: 'Blackjack', icon: '\uD83C\uDCA1', blurb: 'Up to three hands, strategy coach, card-counting trainer.', builtin: true },
-    { id: 'roulette', name: 'Roulette', icon: '\u25CE', blurb: 'European or American wheel. Straight-ups, splits, streets, dozens and more.' },
-    { id: 'baccarat', name: 'Baccarat', icon: '\u2660', blurb: 'Punto Banco. Player, Banker or Tie, with a bead plate and big road.' },
-    { id: 'holdem', name: 'Hold\u2019em vs Bots', icon: '\u2665', blurb: 'No-limit Texas hold\u2019em poker against computer players, not the dealer.' },
-    { id: 'uth', name: 'Ultimate Texas Hold\u2019em', icon: '\u2663', blurb: 'The casino table game: Ante, Blind and Trips against the dealer, raise up to 4x.' },
-    { id: 'vpoker', name: 'Video Poker', icon: '\u2666', blurb: 'Jacks or Better and Deuces Wild, with a hold coach.' },
-    { id: 'ultimatex', name: 'Ultimate X Poker', icon: '\u2716', blurb: 'Three, five or ten hands at once. Every win earns a multiplier for the next deal.', engine: 'vpoker-engine.js' },
+    { id: 'craps', name: 'Craps', blurb: 'Pass line, odds and place bets. Standard or crapless table.', builtin: true },
+    { id: 'bj', name: 'Blackjack', blurb: 'Up to three hands, strategy coach, card-counting trainer.', builtin: true },
+    { id: 'roulette', name: 'Roulette', blurb: 'European or American wheel. Straight-ups, splits, streets, dozens and more.' },
+    { id: 'baccarat', name: 'Baccarat', blurb: 'Punto Banco. Player, Banker or Tie, with a bead plate and big road.' },
+    { id: 'holdem', name: 'Hold\u2019em vs Bots', blurb: 'No-limit Texas hold\u2019em poker against computer players, not the dealer.' },
+    { id: 'uth', name: 'Ultimate Texas Hold\u2019em', blurb: 'The casino table game: Ante, Blind and Trips against the dealer, raise up to 4x.' },
+    { id: 'vpoker', name: 'Video Poker', blurb: 'Jacks or Better and Deuces Wild, with a hold coach.' },
+    { id: 'ultimatex', name: 'Ultimate X Poker', blurb: 'Three, five or ten hands at once. Every win earns a multiplier for the next deal.', engine: 'vpoker-engine.js' },
   ];
   var BY_ID = {};
   GAMES.forEach(function (g) { BY_ID[g.id] = g; });
@@ -346,9 +369,13 @@
       var b = el('button', 'hub-card');
       b.type = 'button';
       b.dataset.id = g.id;
-      b.appendChild(el('span', 'hub-icon', g.icon));
+      var ic = el('span', 'hub-icon');
+      ic.innerHTML = iconSvg(g.id);
+      b.appendChild(ic);
       var t = el('span', 'hub-txt');
-      t.appendChild(el('b', '', g.name));
+      var nm = el('b', '', g.name);
+      nm.appendChild(el('span', 'hub-now', 'Playing'));
+      t.appendChild(nm);
       t.appendChild(el('small', '', g.blurb));
       b.appendChild(t);
       b.addEventListener('click', function () { open(g.id); });
