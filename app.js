@@ -1582,10 +1582,15 @@
   // Dialogs / new game
   // ===================================================================
   var dlgOk = null;
-  function confirmDialog(title, text, okText, onOk) {
+  // opts (optional): { destructive: true|false }. Left out, an OK that starts with a
+  // destructive verb (New game, Reset, Start over, Delete, ...) gets the red treatment.
+  var DESTRUCTIVE_OK = /^\s*(new game|reset|start over|delete|erase|clear|discard|remove)\b/i;
+  function confirmDialog(title, text, okText, onOk, opts) {
     $('dlg-title').textContent = title;
     $('dlg-text').textContent = text;
     $('dlg-ok').textContent = okText || 'OK';
+    var danger = opts && typeof opts.destructive === 'boolean' ? opts.destructive : DESTRUCTIVE_OK.test(okText || '');
+    $('dlg-ok').classList.toggle('is-destructive', danger);
     dlgOk = onOk;
     $('dialog').hidden = false;
     try { $('dlg-ok').focus({ preventScroll: true }); } catch (e) { /* ignore */ }

@@ -533,7 +533,9 @@
         if (ui.fresh && !still()) M.classList.add('pop');
         var head = el('b', o.net > 0 ? 'pos' : o.net < 0 ? 'neg' : '');
         var what = o.folded ? 'You fold' : o.winner === 'player' ? 'You win' : o.winner === 'dealer' ? 'Dealer wins' : 'Tie';
-        head.textContent = what + ' · ' + (o.net > 0 ? '+' + money(o.net, o.net % 1 !== 0) : o.net < 0 ? money(o.net, o.net % 1 !== 0) : 'even');
+        var amt = o.net > 0 ? '+' + money(o.net, o.net % 1 !== 0) : o.net < 0 ? money(o.net, o.net % 1 !== 0) : 'even';
+        // join only the non-empty parts, trimming any stray separator, so it never reads "X · · Y"
+        head.textContent = [what, amt].map(function (p) { return String(p || '').replace(/^[\s·]+|[\s·]+$/g, ''); }).filter(Boolean).join(' · ');
         M.appendChild(head);
         var lines = el('span', 'lines');
         ['ante', 'blind', 'play', 'trips'].forEach(function (k) {
@@ -589,10 +591,12 @@
           x[0].classList.toggle('short', a * x[1] > st.balance);
           x[0].setAttribute('aria-label', 'Play ' + x[1] + ' times the Ante, ' + money(a * x[1]));
         });
-        setText(dom.info, (h.now ? 'You: ' + h.now + ' · ' : '') + 'Credit ' + money(st.balance, st.balance % 1 !== 0));
+        setText(dom.info, h.now ? 'You: ' + h.now : '');   // credit already shows in the meter
       }
       [dom.check, dom.fold, dom.x1, dom.x2, dom.x3, dom.x4].forEach(function (b) { b.disabled = busy; });
       root.classList.toggle('uth-busy', busy);
+      // chips can't be placed mid-hand: the shared tray dims (styles.css, Chip tray)
+      if (busy || deciding) root.setAttribute('data-tray', 'off'); else root.removeAttribute('data-tray');
       tray.sync();
     }
 

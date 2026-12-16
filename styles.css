@@ -1187,6 +1187,8 @@ html.crapless .box .buy.has-bet .lrow .pay { display: none; }
   z-index: 2; /* above the raised selected chip */
 }
 body.dragging .tray-drop { display: grid; background: rgba(255, 215, 100, 0.45); color: #fff; }
+/* chips can't be placed (mid-hand): a table sets data-tray="off" on its root and the tray dims */
+[data-tray="off"] .tray { opacity: 0.5; transition: opacity var(--dur-2) var(--ease-out); }
 body.dragging .tray.over .tray-drop { background: rgba(255, 215, 100, 0.9); color: #1b1200; }
 /* the spot a dragged chip would land on */
 .spot.drop { outline: 2px solid #f2c34a; outline-offset: -2px; box-shadow: inset 0 0 0 999px rgba(255, 215, 100, 0.22); }
@@ -1517,6 +1519,9 @@ body.rolling .roll { opacity: 0.55; }
 .btn-sec:active:not(:disabled) { background: var(--surface-3); }
 .btn-danger { background: var(--danger-bg); color: #ffd9d6; border: 1px solid rgba(229, 72, 77, 0.6); box-shadow: var(--inset-hi); }
 .btn-pri:disabled, .btn-sec:disabled, .btn-danger:disabled { opacity: 0.4; }
+/* destructive confirm (CasinoShell.confirm): a red OK, iOS-alert style, instead of the gold primary */
+.btn-pri.is-destructive { background: var(--danger); color: #fff; border: 1px solid rgba(255, 170, 166, 0.55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), var(--shadow-1); }
+.btn-pri.is-destructive:active:not(:disabled) { background: #c93b40; }
 
 /* ===================================================================
    Menu sheet (iOS-style: grabber, sticky header, inset grouped lists)

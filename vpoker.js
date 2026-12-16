@@ -414,6 +414,7 @@
         setText(dom.bannerWin, r.pay > 0 ? 'Win ' + money(r.win) : '');
       }
       dom.banner.hidden = !showBanner;
+      dom.hand.classList.toggle('bannered', showBanner);   // the Hold labels step aside under the banner
 
       // buttons
       var idle = !hold;
@@ -455,6 +456,8 @@
         void node.offsetWidth;
         node.classList.add('in');
         node.style.setProperty('--d', delay + 'ms');
+        // drop the class once dealt, so showing the table again doesn't replay the deal
+        node.addEventListener('animationend', function done(e) { if (e.target !== node) return; node.removeEventListener('animationend', done); node.classList.remove('in'); });
       }
     }
 
