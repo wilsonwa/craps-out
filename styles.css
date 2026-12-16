@@ -1381,7 +1381,7 @@ body.rolling .roll { opacity: 0.55; }
   position: absolute;
   transform: translate(-50%, -50%);
   font-size: 15px;
-  font-weight: 900;
+  font-weight: var(--fw-heavy);
   font-variant-numeric: tabular-nums;
   color: var(--win);
   text-shadow: 0 1px 0 #000, 0 0 6px rgba(0, 0, 0, 0.9);
