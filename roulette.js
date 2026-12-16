@@ -99,7 +99,8 @@
     var hist = el('div', P + 'hist');
     hist.setAttribute('aria-label', 'Last results');
     var histBalls = el('div', P + 'hist-balls');
-    var hint = el('span', P + 'hint', 'Tap a number: straight up · hold it: splits, corners, streets');
+    var hint = el('span', P + 'hint', 'Tap a number · hold & slide: splits, corners, streets');
+    hint.title = 'Tap a number for a straight-up bet; hold it and slide for splits, corners and streets';
     hist.appendChild(histBalls);
     hist.appendChild(hint);
     var scroller = el('div', P + 'scroll');

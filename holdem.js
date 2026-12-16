@@ -279,7 +279,8 @@
         bet.style.left = bp[0] + '%';
         bet.style.top = bp[1] + '%';
       }
-      var b = st.button;
+      // no button on the empty table: it appears with the first hand
+      var b = st.handNo ? st.button : -1;
       if (b === 0 && placeHeroButton()) dom.dealer.hidden = false;
       else if (b >= 0 && b < n) {
         // beside your plate, beside the seat across, or just inside a side seat (away from its bet)

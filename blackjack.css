@@ -216,8 +216,9 @@
   animation: bjTaken 0.65s ease-in both;
 }
 .bj-ring .chip.c10000.lost { margin-left: calc(var(--chip) * -0.65); }
-@keyframes bjPaid { from { transform: translateY(-150px) scale(0.8); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes bjTaken { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-170px) scale(0.8); opacity: 0; } }
+/* a short drop into the circle, so the paid chip never crosses the cards or the result stamp */
+@keyframes bjPaid { from { transform: translateY(-34px) scale(0.8); opacity: 0; } 50% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes bjTaken { from { transform: none; opacity: 1; } 40% { opacity: 1; } to { transform: translateY(-40px) scale(0.8); opacity: 0; } }
 .bj-amt.pos, .bj-wager.pos { color: var(--win); }
 .bj-amt.neg, .bj-wager.neg { color: var(--lose); }
 .bj-amt.zero { color: var(--push); }
@@ -266,29 +267,33 @@
 .bj-res {
   position: absolute;
   left: 50%;
-  top: calc(var(--cw, 44px) * 0.7);
-  transform: translate(-50%, -50%) rotate(-6deg);
-  padding: 2px 6px;
-  border-radius: var(--r-xs);
+  /* low on the fan, below every corner index (rank + suit sit in the top half) */
+  top: calc(var(--cw, 44px) * 1.12);
+  transform: translate(-50%, -50%) rotate(-4deg);
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
   /* follows the card size, so the stamp stays inside a small split hand */
   font-size: clamp(8px, calc(var(--cw, 44px) * 0.21), 12px);
-  font-weight: var(--fw-heavy);
+  font-weight: var(--fw-bold);
   letter-spacing: var(--ls-caps);
+  line-height: 1.25;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #fff;
-  background: #4a443d;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: var(--shadow-2);
+  /* solid dark pill + semantic text: readable on white card faces */
+  color: var(--text-1, #fff);
+  background: #16110c;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
   z-index: 2;
   pointer-events: none;
 }
 .bj-res.pop { animation: bjStamp 0.22s ease-out both; animation-delay: var(--d, 0s); }
-.bj-res.win { background: #14853e; }
+.bj-res.win { color: var(--win); border-color: var(--win); }
+.bj-res.push { color: var(--push); border-color: var(--push); }
 .bj-res.blackjack { background: var(--gold-grad); color: var(--on-accent); border-color: #fff3c0; }
-.bj-res.lose, .bj-res.bust { background: #b02a22; }
-.bj-res.surrender { background: #6b4a2a; }
-@keyframes bjStamp { from { transform: translate(-50%, -50%) rotate(-6deg) scale(1.5); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-6deg) scale(1); opacity: 1; } }
+.bj-res.lose, .bj-res.bust { color: var(--lose); border-color: var(--lose); }
+.bj-res.surrender { color: #e0b48a; border-color: #e0b48a; }
+@keyframes bjStamp { from { transform: translate(-50%, -50%) rotate(-4deg) scale(1.5); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-4deg) scale(1); opacity: 1; } }
 
 /* ----- cards ----- */
 .bj-card {
