@@ -99,9 +99,11 @@
 }
 .ultimatex-side.left { grid-area: l; }
 .ultimatex-side.right { grid-area: r; }
-.ultimatex-stage { grid-area: stage; }
+.ultimatex-stage { grid-area: stage; position: relative; z-index: 2; }   /* the cards always sit above the pay table, so an end card is never under it */
 
 .ultimatex-side {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-auto-rows: 18px;
   align-content: start;
@@ -356,6 +358,7 @@ button.ultimatex-card:disabled { cursor: default; }
 .ultimatex-slot.held .ultimatex-card { box-shadow: 0 0 0 3px var(--gold-hi), var(--shadow-2); }
 
 .ultimatex-hold {
+  touch-action: manipulation;
   width: 100%;
   height: var(--holdh, 46px);
   padding: 0;
