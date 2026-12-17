@@ -544,6 +544,20 @@
       if (!visible()) return;
       var W = dom.stage.clientWidth, H = dom.stage.clientHeight;
       if (!W || !H) return;
+      // lay out for the room the stage reports, then check what the hands really took: if they
+      // still run past the stage (a phone that reported its size late, a long label wrapping),
+      // lay out again for that much less, so the Hold buttons are never pushed off the screen
+      var h = H;
+      for (var i = 0; i < 6; i++) {
+        layout(W, h);
+        var first = dom.minis.hidden ? dom.main : dom.minis;
+        var over = dom.main.getBoundingClientRect().bottom - first.getBoundingClientRect().top - H;
+        if (over <= 0.5) break;
+        h -= Math.ceil(over) + 1;
+        if (h < 120) break;
+      }
+    }
+    function layout(W, H) {
       var big = W >= 520;
       var n = dom.miniList.length;
       var R = 1.4;                                   // a card's height over its width
@@ -787,7 +801,17 @@
       requestAnimationFrame(function () { requestAnimationFrame(fit); });
     }
     window.addEventListener('resize', onViewport);
-    window.addEventListener('orientationchange', onViewport);
+    window.addEventListener('orientationchange', function () {
+      onViewport();
+      // iOS reports the rotated size a beat late: look again once it has settled
+      later(350, onViewport);
+    });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewport);
+    // the stage itself changing size (rotation, split view, the browser's bars) is the surest signal
+    if (typeof ResizeObserver !== 'undefined') {
+      var ro = new ResizeObserver(function () { onViewport(); });
+      ro.observe(dom.stage);
+    }
 
     // ---------------------------------------------------------------
     // Saving
